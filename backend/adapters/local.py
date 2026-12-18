@@ -8,6 +8,8 @@ from backend.adapters.base import ModelAdapter
 from backend.adapters.llm import build_messages, parse_draft
 from backend.app.models import ReportDraft, Ticket
 
+STYLE_PROMPT = "IT service visit note. Started at 8:45, finished at 10:50. Replaced the power supply. Resolved."
+
 
 class LocalAdapter(ModelAdapter):
     name = "local"
@@ -22,7 +24,10 @@ class LocalAdapter(ModelAdapter):
         if self._whisper is None:  # loaded on first use: optional dependency, ~150 MB for "base"
             from faster_whisper import WhisperModel
             self._whisper = WhisperModel(self.whisper_size, device="cpu", compute_type="int8")
-        segments, _ = self._whisper.transcribe(io.BytesIO(audio), beam_size=1, vad_filter=True)
+        segments, _ = self._whisper.transcribe(
+            io.BytesIO(audio), beam_size=1, vad_filter=True,
+            initial_prompt=STYLE_PROMPT,  # biases whisper towards "8:45" instead of "845"
+        )
         return " ".join(s.text.strip() for s in segments).strip()
 
     def extract(self, note: str, ticket: Ticket) -> ReportDraft:
@@ -38,4 +43,4 @@ class LocalAdapter(ModelAdapter):
             timeout=180,
         )
         r.raise_for_status()
-        return parse_draft(r.json()["message"]["content"])
+        return parse_draft(r.json()["message"]["content"], note)

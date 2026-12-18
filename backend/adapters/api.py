@@ -41,4 +41,4 @@ class ApiAdapter(ModelAdapter):
             },
         )
         r.raise_for_status()
-        return parse_draft(r.json()["choices"][0]["message"]["content"])
+        return parse_draft(r.json()["choices"][0]["message"]["content"], note)

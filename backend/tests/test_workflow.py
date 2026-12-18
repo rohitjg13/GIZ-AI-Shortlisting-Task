@@ -173,3 +173,18 @@ def test_lenient_draft_parsing():
                                     "duration_minutes": "55", "end_time": "25:99"})
     assert (d.status.value, d.parts_used, d.start_time, d.duration_minutes, d.end_time) == (
         "pending_parts", ["fuser", "roller"], "14:30", 55, None)
+
+
+def test_llm_output_is_grounded_in_what_was_said():
+    from backend.adapters.llm import parse_draft
+    reply = '{"work_done": "Swapped PSU", "parts_to_order": ["PSU"], "duration_minutes": 60, "status": "resolved", "customer_on_site": true}'
+    d = parse_draft(reply, "Swapped the power supply at 13:30.")
+    assert (d.parts_to_order, d.duration_minutes, d.status, d.customer_on_site) == ([], None, None, None)
+    d = parse_draft(reply, "Swapped the PSU, need to order a spare. Took 60 minutes. Resolved, customer was there.")
+    assert (d.parts_to_order, d.duration_minutes, d.status.value, d.customer_on_site) == (["PSU"], 60, "resolved", True)
+
+
+def test_spoken_times_are_normalised():
+    from backend.adapters.rules import normalize_spoken_times
+    assert normalize_spoken_times("Arrived at 1330, finished at 8.45, asset AST-2201 at 2 sites") == \
+        "Arrived at 13:30, finished at 8:45, asset AST-2201 at 2 sites"

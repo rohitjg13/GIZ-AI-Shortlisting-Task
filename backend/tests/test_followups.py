@@ -43,6 +43,8 @@ def test_device_in_note_must_match_ticket_device(notes, tickets):
     base = dict(work_done="x", start_time="08:00", end_time="09:00", status="resolved")
     assert ids(ReportDraft(**base, device_mentioned="AirLink AP3"), t) == []
     assert ids(ReportDraft(**base, device_mentioned="the access point"), t) == []  # generic, not compared
+    assert ids(ReportDraft(**base, device_mentioned="AER-Link AP-3"), t) == []  # brand misheard, code matches
+    assert ids(ReportDraft(**base, device_mentioned="AER-Link AP-5"), t) == ["device_mismatch"]
 
 
 def test_signoff_without_customer_on_site_is_a_contradiction(notes, tickets):

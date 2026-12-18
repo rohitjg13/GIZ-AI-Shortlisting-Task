@@ -61,6 +61,14 @@ _DEVICE = re.compile(
     r"\b(PrintMaster|NetSwitch|DataVault|AirLink|OfficeBook|CoreServ|SecureGate|PowerGuard|ViewPanel)\s*-?\s*([A-Z]{0,2}-?\d{1,4}[A-Z]?)\b", I)
 
 
+_SPOKEN_TIME = re.compile(r"\b(at|um|from|to|until|till|by)\s+(\d{1,2})[.]?([0-5]\d)\b(?![:.]?\d)", I)
+
+
+def normalize_spoken_times(text: str) -> str:
+    """Speech-to-text writes "at 1330" or "at 8.45"; make it "at 13:30" / "at 8:45" for every backend."""
+    return _SPOKEN_TIME.sub(lambda m: f"{m[1]} {m[2]}:{m[3]}" if int(m[2]) < 24 else m[0], text)
+
+
 def find_times(text: str) -> list[str]:
     return [t for t in (normalize_time(m.group(1)) for m in _TIME_RE.finditer(text)) if t]
 

@@ -18,9 +18,15 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
+def _codes(s: str) -> set[str]:
+    """Model codes with a number ("AP-3" -> "ap3"): brand names get misspelled by speech-to-text, codes rarely do."""
+    return {_norm(c) for c in re.findall(r"[A-Za-z]*-?\d+[A-Za-z]*", s)}
+
+
 def device_matches(mentioned: str, ticket: Ticket) -> bool:
     m, model = _norm(mentioned), _norm(ticket.device.model)
-    return model in m or m in model or _norm(ticket.device.asset_id) in m
+    return (model in m or m in model or _norm(ticket.device.asset_id) in m
+            or bool(_codes(mentioned) & _codes(ticket.device.model)))
 
 
 def _lenient_status(answer: str) -> Status | None:

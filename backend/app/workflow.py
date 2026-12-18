@@ -6,6 +6,7 @@ sent to a model, so the session only ever holds redacted text.
 from datetime import datetime
 
 from backend.adapters.base import ModelAdapter
+from backend.adapters.rules import normalize_spoken_times
 from backend.app.audit import AuditLog
 from backend.app.dynamics import API, DynamicsClient, DynamicsError
 from backend.app.models import ChatMessage, ReportDraft, minutes_between
@@ -46,7 +47,7 @@ class Workflow:
         s.require(State.NEW, State.TRANSCRIBED)  # TRANSCRIBED: resubmit if extraction failed
         if not text.strip():
             raise ValueError("The note is empty")
-        s.transcript, findings = redact(text.strip(), "transcript")
+        s.transcript, findings = redact(normalize_spoken_times(text.strip()), "transcript")
         s.to(State.TRANSCRIBED, "note received")
         if findings:
             return self._block(s, findings)
@@ -58,7 +59,7 @@ class Workflow:
         if not text.strip():
             raise ValueError("The answer is empty")
         question = next((q for q in s.questions if q.id == s.pending_question_id), s.questions[0])
-        clean, findings = redact(" ".join(text.split()), "answer")
+        clean, findings = redact(normalize_spoken_times(" ".join(text.split())), "answer")
         s.chat.append(ChatMessage(role="technician", text=clean, question_id=question.id))
         s.answers.append(Answer(question_id=question.id, question=question.text, answer=clean))
         for field in RULES_BY_ID[question.id].fields:  # the answer is newer than any hand edit
