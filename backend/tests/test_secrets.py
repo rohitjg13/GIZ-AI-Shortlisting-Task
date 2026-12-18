@@ -25,6 +25,15 @@ def test_secret_is_detected_masked_and_redacted(text, kind, secret):
     assert secret not in findings[0].masked
 
 
+def test_spoken_secret_split_into_words_is_fully_redacted():
+    # what faster-whisper actually wrote for samples/audio/tkt1007_secret.wav
+    spoken = ("The admin password is summer 2027 and the new VPN key is KX9 MP2 VQ7 ZL, finished at 10:50, resolved.")
+    clean, findings = redact(spoken)
+    assert [f.kind for f in findings] == ["password", "api_key"]
+    assert not any(part in clean for part in ("summer", "2027", "KX9", "MP2", "VQ7"))
+    assert "finished at 10:50, resolved." in clean
+
+
 def test_ordinary_service_notes_are_not_flagged():
     note = ("Serial SN-8F3K29XQ7LMN2P4R, asset AST-2201, started 9:15. The password was changed by the "
             "customer, password reset done. The pin is bent. Appointment 451791e5-d61a-4965-9914-ecaf017f4b59.")

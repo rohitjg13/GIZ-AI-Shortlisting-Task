@@ -26,7 +26,10 @@ _NOT_SECRETS = {
 }
 
 _IS = r"(?:[^.\n:=]{0,30}?\b(?:is|was|ist|lautet)\b|\s*[:=])\s*[\"']?"
-_VALUE = r"(?P<s>[^\s\"',;]{3,})"
+# Speech-to-text splits spoken secrets into words ("summer 2027", "KX9 MP2 VQ7"), so after a trigger phrase
+# the value runs to the end of the clause, not just to the next space. Over-redacting beats leaking.
+_VALUE = (r"(?P<s>[^\s\"',;\[][^\n\"]{2,60}?)"
+          r"(?=\s+(?:and|und|but|then|for|on|at|finished|started|resolved)\b|[.,;:!?](?:\s|$)|[\"']|\n|$)")
 
 # (kind, pattern). Order matters: earlier patterns win when matches overlap.
 PATTERNS: list[tuple[str, re.Pattern]] = [
@@ -80,7 +83,7 @@ def _spans(text: str) -> list[tuple[int, int, str]]:
             value = m.group(group)
             stripped = value.rstrip(".,)")
             end -= len(value) - len(stripped)
-            if group == "s" and (stripped.lower() in _NOT_SECRETS or stripped.startswith("[")):
+            if group == "s" and (stripped.split() or [""])[0].lower() in _NOT_SECRETS:
                 continue
             if end > start and free(start, end):
                 spans.append((start, end, kind))
