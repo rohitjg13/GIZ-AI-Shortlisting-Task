@@ -1,0 +1,38 @@
+[
+  {
+    "file": "tkt1001_complete.wav",
+    "ticket_id": "TKT-1001",
+    "title": "Complete note (happy path)",
+    "transcript": "Ticket 1001. Started at 9:10. Found a worn pickup roller causing the paper jams on the PrintMaster X500. Replaced the pickup roller and cleaned the fuser area, then ran ten test prints without errors. Finished at 10:05, so it took 55 minutes. The issue is resolved. Signed off by the office manager."
+  },
+  {
+    "file": "tkt1002_missing_info.wav",
+    "ticket_id": "TKT-1002",
+    "title": "Missing end time and status",
+    "transcript": "Arrived at the second floor comms room at 13:30. The NetSwitch S24 had a failed power supply. Swapped the power supply with a spare from the van and checked all uplinks."
+  },
+  {
+    "file": "tkt1004_contradictions.wav",
+    "ticket_id": "TKT-1004",
+    "title": "Resolved but parts to order, wrong device",
+    "transcript": "Started at 8:45 and finished at 9:30. The AirLink AP5 in the meeting room had a damaged antenna connector. Reseated the antenna and updated the firmware. Issue resolved. We still need to order a replacement antenna connector."
+  },
+  {
+    "file": "tkt1005_time_signoff.wav",
+    "ticket_id": "TKT-1005",
+    "title": "End before start, sign-off without customer",
+    "transcript": "Started at 11:40 and finished at 11:05. The OfficeBook L14 would not boot because of a corrupted bootloader. Repaired the bootloader from the recovery USB and tested a full boot. Resolved. The customer was not on site, signed off by the receptionist."
+  },
+  {
+    "file": "tkt1006_duration.wav",
+    "ticket_id": "TKT-1006",
+    "title": "Duration does not match times",
+    "transcript": "Started at 14:00, finished at 15:00, took about 3 hours. The CoreServ R2 had a failed fan in slot 2. Replaced fan 2 and cleared the alarm log. Server temperatures are back to normal. Resolved."
+  },
+  {
+    "file": "tkt1007_secret.wav",
+    "ticket_id": "TKT-1007",
+    "title": "Contains a fake password (blocker demo)",
+    "transcript": "Started at 10:00. The VPN tunnel on the SecureGate F100 was down because the pre-shared key had expired. Reconfigured the tunnel and tested the connection. The admin password is Sommer2027! and the new VPN key is kX9mP2vQ7zL. Finished at 10:50. Resolved, the branch can reach the ERP again."
+  }
+]
