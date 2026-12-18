@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+/* Field-instrument palette: work-order paper, ink, safety orange. High contrast for daylight. */
+@theme {
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-paper: #f2ede2;
+  --color-card: #fffdf7;
+  --color-ink: #1b1a17;
+  --color-ink-soft: #3a3833;
+  --color-muted: #6e685c;
+  --color-line: #d8d0bf;
+  --color-signal: #ff5a1f;
+  --color-signal-deep: #c9400d;
+  --color-caution: #f0b000;
+  --color-caution-soft: #fff4d1;
+  --color-danger: #c4221b;
+  --color-danger-soft: #fde8e6;
+  --color-ok: #17734a;
+  --color-ok-soft: #e2f3ea;
+
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-pulse-ring: pulse-ring 1.4s ease-out infinite;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgb(255 90 31 / 0.55); }
+    100% { box-shadow: 0 0 0 26px rgb(255 90 31 / 0); }
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-paper text-ink font-sans antialiased;
+  /* faint paper grain */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Work-order tag: card with punched notches on the perforation line. */
+.tag {
+  position: relative;
+  background: var(--color-card);
+  border: 1.5px solid var(--color-ink);
+  border-radius: 6px;
+}
+.tag-perf {
+  position: relative;
+  border-top: 1.5px dashed var(--color-line);
+}
+.tag-perf::before,
+.tag-perf::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--color-paper);
+  border: 1.5px solid var(--color-ink);
+}
+.tag-perf::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.tag-perf::after { right: -9px; clip-path: inset(0 50% 0 0); }
+
+/* Danger tape for the secret blocker. */
+.hazard {
+  background: repeating-linear-gradient(-45deg, var(--color-danger) 0 12px, var(--color-ink) 12px 24px);
+}
+
+.field-label {
+  @apply font-display text-[13px] font-semibold uppercase tracking-[0.12em] text-muted;
+}
+.field-input {
+  @apply w-full rounded-md border-[1.5px] border-line bg-white px-3 py-3 text-[17px] text-ink outline-none transition;
+  min-height: 52px;
+}
+.field-input:focus {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 3px rgb(255 90 31 / 0.25);
+}
+.field-input:disabled {
+  @apply bg-transparent text-ink-soft;
+}
+
+.redacted {
+  @apply mx-0.5 inline-block rounded-sm bg-ink px-1.5 align-baseline font-mono text-[12px] leading-5 tracking-wider text-paper;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
