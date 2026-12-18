@@ -33,7 +33,7 @@ class AuditLog:
             "outcome": outcome,  # ok | failed
             "error": error,
         }
-        with self.path.open("a", encoding="utf-8") as f:  # ponytail: file append; a DB table when multi-replica
+        with self.path.open("a", encoding="utf-8") as f:  # MVP: file append; a DB table when multi-replica
             f.write(json.dumps(entry) + "\n")
         return entry
 

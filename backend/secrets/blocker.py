@@ -53,7 +53,7 @@ PATTERNS: list[tuple[str, re.Pattern]] = [
 ]
 
 _TOKEN = re.compile(r"[A-Za-z0-9+/=_\-!@#$%^&*]{20,}")
-ENTROPY_THRESHOLD = 3.5  # bits/char; ponytail: tune on real notes if serial numbers trip it
+ENTROPY_THRESHOLD = 3.5  # bits/char; MVP: tune on real notes if serial numbers trip it
 
 
 def shannon_entropy(s: str) -> float:

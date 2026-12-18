@@ -42,7 +42,7 @@ def create_app(adapter: ModelAdapter | None = None, dynamics: DynamicsClient | N
     dynamics = dynamics or DynamicsClient()
     audit = audit or AuditLog(os.getenv("AUDIT_LOG_PATH", "data/audit.jsonl"))
     workflow = Workflow(adapter, dynamics, audit)
-    sessions: dict[str, Session] = {}  # ponytail: in-memory; Redis/Postgres once there is more than one replica
+    sessions: dict[str, Session] = {}  # MVP: in-memory; Redis/Postgres once there is more than one replica
 
     app = FastAPI(title="TechDoc AI backend", version="1.0")
 

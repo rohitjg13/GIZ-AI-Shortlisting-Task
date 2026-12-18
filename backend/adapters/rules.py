@@ -56,7 +56,7 @@ _ON_SITE = re.compile(
     r"\b(?:customer|client|site contact|contact person)\s+(?:was|is)?\s*(?P<neg>not|n't|never)?\s*(?:on[- ]site|present|there|available)\b", I)
 _NOBODY = re.compile(r"\b(?:nobody|no one)\s+(?:was\s+)?(?:on[- ]site|present|there)\b", I)
 
-# ponytail: mock only knows the synthetic product lines; real backends extract free-form names.
+# MVP: mock only knows the synthetic product lines; real backends extract free-form names.
 _DEVICE = re.compile(
     r"\b(PrintMaster|NetSwitch|DataVault|AirLink|OfficeBook|CoreServ|SecureGate|PowerGuard|ViewPanel)\s*-?\s*([A-Z]{0,2}-?\d{1,4}[A-Z]?)\b", I)
 

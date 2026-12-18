@@ -11,7 +11,7 @@ from typing import Callable
 from backend.adapters.rules import find_times, parse_duration, parse_status
 from backend.app.models import Question, ReportDraft, Status, Ticket, minutes_between
 
-DURATION_TOLERANCE_MIN = 10  # ponytail: calibration knob; breaks and travel make exact matches rare
+DURATION_TOLERANCE_MIN = 10  # MVP: calibration knob; breaks and travel make exact matches rare
 
 
 def _norm(s: str) -> str:
