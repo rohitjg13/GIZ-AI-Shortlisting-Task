@@ -1,0 +1,11 @@
+.git
+.venv
+.env
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+frontend
+docs
+data
+backend/tests
+*.zip

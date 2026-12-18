@@ -1,0 +1,73 @@
+# docker compose up                       -> mock models, no keys, no internet needed at runtime
+# MODEL_BACKEND=local docker compose --profile local up --build   -> faster-whisper + Ollama
+# MODEL_BACKEND=api   docker compose up --build                   -> OpenAI-compatible endpoint (.env)
+name: techdoc
+
+services:
+  mock-dynamics:
+    build: ./mock_dynamics
+    ports: ["8001:8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        MODEL_BACKEND: ${MODEL_BACKEND:-mock}
+    environment:
+      MODEL_BACKEND: ${MODEL_BACKEND:-mock}
+      DYNAMICS_BASE_URL: http://mock-dynamics:8001
+      AUDIT_LOG_PATH: /data/audit.jsonl
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      LLM_API_BASE_URL: ${LLM_API_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      STT_API_MODEL: ${STT_API_MODEL:-whisper-1}
+    volumes:
+      - audit-data:/data
+      - model-cache:/home/app/.cache
+    ports: ["8000:8000"]
+    depends_on:
+      mock-dynamics:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  frontend:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # --- optional: fully local models (docker compose --profile local up) ---
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local"]
+    volumes:
+      - ollama-models:/root/.ollama
+    ports: ["11434:11434"]
+
+  ollama-pull:  # one-shot: downloads the extraction model into the ollama volume
+    image: ollama/ollama:latest
+    profiles: ["local"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-llama3.2:3b}"]
+    depends_on: [ollama]
+    restart: on-failure
+
+volumes:
+  audit-data:
+  model-cache:
+  ollama-models:
