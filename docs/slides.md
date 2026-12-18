@@ -106,9 +106,9 @@ Every answer re-runs extraction over the whole conversation. Hand edits always w
 
 ## Results and next steps
 
-- **48 pytest tests**, under 1 s: transitions, every rule, eleven secret types, write-back, audit hash and retry
+- **50 pytest tests**, under 1 s: transitions, every rule, eleven secret types, LLM grounding, write-back, audit hash and retry
 - `docker compose up` verified with the mock; all six demo scenarios run through nginx; UI checked at 375 px
-- Local STT verified with faster-whisper on the TTS samples
+- `MODEL_BACKEND=local` verified (faster-whisper + llama3.2:3b, CPU): same follow-up questions as the mock. To get there, small-model output is **grounded** in the note (ticket id only in the prompt; values without a cue in the note are dropped)
 
 **Limits:** no auth yet, in-memory sessions, the mock parser is English-only, no overnight jobs
 

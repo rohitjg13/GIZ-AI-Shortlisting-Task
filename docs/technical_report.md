@@ -22,7 +22,7 @@ Requirements: Docker with Compose v2. For tests: Python 3.12.
 
 ```bash
 docker compose up --build              # UI :8080, backend :8000/docs, mock Dynamics :8001
-.venv/bin/pytest                       # 48 tests, run from the repository root
+.venv/bin/pytest                       # 50 tests, run from the repository root
 MODEL_BACKEND=local docker compose --profile local up --build   # faster-whisper + Ollama
 MODEL_BACKEND=api   docker compose up --build                   # OpenAI-compatible endpoint from .env
 ```
@@ -125,6 +125,12 @@ appears in the session JSON, in what the model was sent, in the Dynamics data or
 `local` and `api` share one prompt (`adapters/llm.py`). It lists the JSON keys, tells the model to use only facts
 the technician stated, and explains the Q/A convention and the redaction markers. Parsing is tolerant of code
 fences and of loosely formatted values, such as "Pending parts", "2:30 pm" or a comma-separated string of parts.
+Testing with `llama3.2:3b` showed that a small model copies ticket text and invents values. Three deterministic
+guards fix that. The model gets only the ticket id, so it cannot copy the device or the problem description. A field
+is dropped unless the note contains a cue for it: no "order", no parts to order; no "minutes" or "hours", no
+duration; the same for status and customer presence. Spoken times ("at 1330", "8.45") become "13:30" and "8:45"
+before extraction. Devices are compared by model code ("AP-5" against "AP3"), because speech-to-text misspells
+brand names.
 
 **Write-back and audit.** On approval the workflow POSTs an appointment that references the incident, then
 PATCHes the incident's status and last appointment. Each call gets one audit entry, successful or not, recording
@@ -217,19 +223,22 @@ or immutable blob storage. Nothing else changes.
 - TLS comes from a reverse proxy (Caddy or Traefik) with an internal ACME CA or a corporate certificate.
   Technicians outside the office reach it through the company VPN or WireGuard.
 
-**Capacity.** Extraction is one short LLM call per input. On CPU, whisper `base` transcribes a 20-second note in
-a few seconds. A single GPU serving a 3B model and whisper handles dozens of technicians at once. The hosted API
+**Capacity.** Extraction is one short LLM call per input. Measured on a laptop CPU inside Docker, one 20-second note
+takes 20 to 30 s for transcription plus extraction with a 3B model. A single GPU serving the 3B model and whisper
+brings that to a few seconds and handles dozens of technicians at once. The hosted API
 moves that limit to the provider's rate limits. The mock backend serves the UI and the tests without any model.
 
 ## 6. Quality, limits and next steps
 
-- **Tests.** 48 pytest cases run in under a second: every transition rule, each follow-up rule, eleven secret
+- **Tests.** 50 pytest cases run in under a second: every transition rule, each follow-up rule, eleven secret
   types, word-split spoken secrets, false-positive and masking checks, re-asked questions, hand-edit precedence, blocking at each stage,
-  write-back payload and incident update, the audit hash, and retry without duplicates when either the POST or
+  LLM grounding, write-back payload and incident update, the audit hash, and retry without duplicates when either the POST or
   the PATCH fails. An end-to-end API test drives a sample WAV from upload to `GET /audit`.
-- **Verified.** `docker compose up` with `MODEL_BACKEND=mock`; all six demo scenarios through nginx; the UI at
-  375 px; faster-whisper on the sample recordings. That last check found that whisper splits a spoken secret into
-  words ("KX9 MP2 VQ7 ZL"), so keyword-triggered secrets are now redacted to the end of the clause.
+- **Verified.** `docker compose up` with `MODEL_BACKEND=mock`: all six demo scenarios through nginx, UI at 375 px.
+  `MODEL_BACKEND=local` with the compose profile (faster-whisper `base` + `llama3.2:3b`, CPU only): four recordings
+  produce the same follow-up questions as the mock, and one runs through to write-back. This run found that whisper
+  splits a spoken secret into words ("KX9 MP2 VQ7 ZL"); keyword-triggered secrets are now redacted to the end of the
+  clause.
 - **Limits.** The mock parser only knows the synthetic device catalogue and English phrasing (the LLM backends
   handle free text and German). Overnight jobs are not modelled. There is no authentication yet. A short dictionary
   password said without a trigger like "password is" would get past the blocker.
