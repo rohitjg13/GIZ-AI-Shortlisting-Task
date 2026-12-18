@@ -1,0 +1,2 @@
+# Only for MODEL_BACKEND=local (speech-to-text on CPU)
+faster-whisper==1.2.1
