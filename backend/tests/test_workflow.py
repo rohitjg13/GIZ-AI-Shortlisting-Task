@@ -41,7 +41,7 @@ def test_answers_walk_the_session_to_ready_for_review(workflow, session, notes):
     workflow.answer(s, "It's resolved, all ports are up.")
     assert s.state == State.READY_FOR_REVIEW
     assert (s.draft.end_time, s.draft.duration_minutes, s.draft.status.value) == ("14:20", 50, "resolved")
-    assert [m.role for m in s.chat] == ["assistant", "technician", "assistant", "technician"]
+    assert [m.role for m in s.chat] == ["assistant", "technician", "assistant", "technician", "assistant"]
 
 
 def test_unhelpful_answer_repeats_the_question(workflow, session, notes):

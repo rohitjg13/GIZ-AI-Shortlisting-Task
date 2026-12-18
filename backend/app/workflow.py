@@ -165,6 +165,8 @@ class Workflow:
 
         s.questions = followup_questions(s.draft, s.ticket)
         if not s.questions:
+            if s.chat and s.chat[-1].role == "technician":
+                s.chat.append(ChatMessage(role="assistant", text="All set. Please review the report and approve it."))
             s.pending_question_id = None
             s.to(State.READY_FOR_REVIEW, "all checks passed")
             return
