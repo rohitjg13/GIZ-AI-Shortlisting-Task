@@ -67,7 +67,7 @@ uv pip install -r backend/requirements-dev.txt   # or: .venv/bin/pip install -r 
 .venv/bin/pytest                        # run from the repository root
 ```
 
-55 tests covering the state machine, every follow-up rule, the secret blocker, LLM output grounding, write-back, retry and the audit log.
+57 tests covering the state machine, every follow-up rule, the secret blocker, LLM output grounding, write-back, retry and the audit log.
 Run them from the repository root: `backend/secrets/` must not shadow Python's standard `secrets` module, so
 `backend/` is never put on `sys.path` by itself.
 

@@ -94,7 +94,7 @@ Every answer re-runs extraction over the whole conversation. Hand edits always w
 
 ## Results and next steps
 
-- **55 pytest tests**, under 1 s: transitions, every rule, eleven secret types, LLM grounding, write-back, audit hash and retry
+- **57 pytest tests**, under 1 s: transitions, every rule, eleven secret types, LLM grounding, write-back, audit hash and retry
 - **No signal, no lost notes**: a note captured offline waits on the phone (IndexedDB) and uploads when back online
 - `docker compose up` verified with the mock; all six demo scenarios run through nginx; UI checked at 375 px
 - `MODEL_BACKEND=local` verified (faster-whisper + llama3.2:3b, CPU): same follow-up questions as the mock. To get there, small-model output is **grounded** in the note (ticket id only in the prompt; values without a cue in the note are dropped)
