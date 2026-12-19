@@ -17,7 +17,7 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
 
   useEffect(() => {
     if (session?.state !== "WRITTEN_BACK" && session?.state !== "FAILED") return;
-    api.audit(ticket.ticket_id).then(setAudit);
+    api.audit(ticket.ticket_id).then((entries) => setAudit(entries.reverse())); // newest first
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [session?.state, ticket.ticket_id]);
 
