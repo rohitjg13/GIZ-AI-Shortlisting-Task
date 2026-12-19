@@ -22,9 +22,12 @@ _NOT_SECRETS = {
     "a", "an", "missing", "required", "unknown", "stored", "saved", "in", "on", "now", "still",
     "valid", "invalid", "known", "same", "different", "complex", "strong", "weak", "ok", "fine",
     "working", "documented", "available", "unchanged", "geändert", "abgelaufen", "falsch", "nicht",
+    # after "password to ..." / "Passwort auf ...": "reset to the default", "set to match the policy"
+    "default", "defaults", "factory", "match", "something", "dem", "den", "der", "die", "das", "werkseinstellungen",
 }
 
-_IS = r"(?:[^.\n:=]{0,30}?\b(?:is|was|ist|lautet)\b|\s*[:=])\s*[\"']?"
+# "is/was" states a password, "to/auf" sets one ("changed the admin password to ...").
+_IS = r"(?:[^.\n:=]{0,30}?\b(?:is|was|to|ist|lautet|auf)\b|\s*[:=])\s*[\"']?"
 # Speech-to-text splits spoken secrets into words ("summer 2027", "KX9 MP2 VQ7"), so after a trigger phrase
 # the value runs to the end of the clause, not just to the next space. Over-redacting beats leaking.
 _VALUE = (r"(?P<s>[^\s\"',;\[][^\n\"]{2,60}?)"

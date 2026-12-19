@@ -6,6 +6,8 @@ SECRETS = [
     ("The admin password is Sommer2027!", "password", "Sommer2027!"),
     ("switch pw: Hunter22", "password", "Hunter22"),
     ("Das Kennwort lautet Blume99.", "password", "Blume99"),
+    ("I set it at my password to 123456. Then the second floor went back online", "password", "123456"),
+    ("Admin-Passwort auf Rosen2027 gesetzt.", "password", "Rosen2027"),
     ("Guest WLAN key is GastNetz2027", "wifi_key", "GastNetz2027"),
     ("used AKIAIOSFODNN7EXAMPLE for the backup bucket", "aws_access_key", "AKIAIOSFODNN7EXAMPLE"),
     ("token ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789", "github_token", "ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789"),
@@ -40,7 +42,7 @@ def test_punctuation_glued_to_a_secret_is_redacted_with_it():
 
 def test_ordinary_service_notes_are_not_flagged():
     note = ("Serial SN-8F3K29XQ7LMN2P4R, asset AST-2201, started 9:15. The password was changed by the "
-            "customer, password reset done. The pin is bent. Appointment 451791e5-d61a-4965-9914-ecaf017f4b59.")
+            "customer, password reset done. Router password reset to the factory default. The pin is bent. Appointment 451791e5-d61a-4965-9914-ecaf017f4b59.")
     assert redact(note)[1] == []
 
 
