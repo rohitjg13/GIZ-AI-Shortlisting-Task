@@ -78,7 +78,7 @@ Run them from the repository root: `backend/secrets/` must not shadow Python's s
 cd frontend && npm install && npm run dev        # http://localhost:5173, proxies /api to :8000
 ```
 
-## Demo script (10 minutes)
+## Demo scenarios
 
 | Sample recording | Ticket | What it shows |
 |---|---|---|
