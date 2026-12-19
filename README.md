@@ -24,7 +24,13 @@ docker compose up --build
 | Audit log | http://localhost:8000/audit |
 
 This uses `MODEL_BACKEND=mock` (the default): deterministic transcription and extraction, no model downloads,
-no API keys. `docker compose down -v` resets the audit log; the mock Dynamics re-seeds on every restart.
+no API keys. To reset between demo runs without restarting (or re-downloading local models, which `down -v` would
+delete):
+
+```bash
+docker compose exec backend sh -c ': > /data/audit.jsonl'   # empty the audit log
+curl -X POST localhost:8001/_mock/reset                      # re-seed the mock Dynamics tickets
+```
 
 The browser only allows microphone recording on `https://` or `localhost`. On a real phone use a tunnel with TLS,
 or demo with the bundled sample recordings.
@@ -58,7 +64,7 @@ uv pip install -r backend/requirements-dev.txt   # or: .venv/bin/pip install -r 
 .venv/bin/pytest                        # run from the repository root
 ```
 
-50 tests covering the state machine, every follow-up rule, the secret blocker, LLM output grounding, write-back, retry and the audit log.
+51 tests covering the state machine, every follow-up rule, the secret blocker, LLM output grounding, write-back, retry and the audit log.
 Run them from the repository root: `backend/secrets/` must not shadow Python's standard `secrets` module, so
 `backend/` is never put on `sys.path` by itself.
 
