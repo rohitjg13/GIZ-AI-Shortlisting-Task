@@ -54,16 +54,18 @@ services:
   ollama:
     image: ollama/ollama:latest
     profiles: ["local"]
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"  # keep the model in RAM: loading it takes minutes on CPU, default unload is after 5 min
     volumes:
       - ollama-models:/root/.ollama
     ports: ["11434:11434"]
 
-  ollama-pull:  # one-shot: downloads the extraction model into the ollama volume
+  ollama-pull:  # one-shot: downloads the extraction model, then preloads it so the first note is not the slow one
     image: ollama/ollama:latest
     profiles: ["local"]
     environment:
       OLLAMA_HOST: http://ollama:11434
-    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-llama3.2:3b}"]
+    entrypoint: ["sh", "-c", "ollama pull ${OLLAMA_MODEL:-llama3.2:3b} && ollama run ${OLLAMA_MODEL:-llama3.2:3b} ''"]
     depends_on: [ollama]
     restart: on-failure
 
