@@ -14,6 +14,13 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
   const queue = useRef(Promise.resolve());
   const [error, setError] = useState<string | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [confirmRedo, setConfirmRedo] = useState(false);
+
+  useEffect(() => {
+    if (!confirmRedo) return;
+    const t = setTimeout(() => setConfirmRedo(false), 4000); // second tap must follow soon, or it resets
+    return () => clearTimeout(t);
+  }, [confirmRedo]);
 
   useEffect(() => {
     api.newSession(ticket.ticket_id).then(setSession, (e) => setError(e.message));
@@ -49,6 +56,14 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
   // blurred the field (mousedown starts the save, the button is disabled before the click lands).
   const locked = busy !== null && busy !== "saving";
   const highlight = new Set(session.questions.flatMap((q) => q.fields));
+  // Redo = a fresh session for the same ticket. Not once approved: a write may already have reached Dynamics.
+  // ponytail: the old session stays in the in-memory store until the backend restarts.
+  const canRedo = ["TRANSCRIBED", "EXTRACTED", "NEEDS_FOLLOWUP", "SECRET_BLOCKED", "READY_FOR_REVIEW"].includes(s);
+  const redo = () => {
+    if (!confirmRedo) return setConfirmRedo(true);
+    setConfirmRedo(false);
+    run("model", () => api.newSession(ticket.ticket_id));
+  };
   const approveAndSync = () => run("writing", async () => {
     const approved = await api.approve(sid);
     return approved.state === "APPROVED" ? api.writeBack(sid) : approved;
@@ -139,7 +154,16 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
       )}
 
       {session.transcript && (
-        <Card title="Transcript">
+        <Card
+          title="Transcript"
+          aside={canRedo && (
+            <button onClick={redo} disabled={locked}
+              className={`-my-1.5 min-h-11 rounded-md px-3 font-display text-sm font-semibold uppercase tracking-wider transition disabled:opacity-40 ${
+                confirmRedo ? "bg-danger text-white" : "text-ink-soft underline decoration-dotted underline-offset-4 hover:text-ink"}`}>
+              {confirmRedo ? "Discard & redo?" : "Redo"}
+            </button>
+          )}
+        >
           <p className="text-[16px] leading-relaxed text-ink-soft">
             <RedactedText text={session.transcript} />
           </p>
