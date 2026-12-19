@@ -58,7 +58,6 @@ export interface ChatMessage {
 export interface Finding {
   kind: string;
   field: string;
-  masked: string;
 }
 
 export interface Transition {

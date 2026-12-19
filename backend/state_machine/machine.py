@@ -69,7 +69,7 @@ class Session(BaseModel):
     pending_question_id: str | None = None  # the one the chat is waiting on
     answers: list[Answer] = []
     chat: list[ChatMessage] = []
-    findings: list[Finding] = []  # unconfirmed secret findings (masked)
+    findings: list[Finding] = []  # unconfirmed secret findings (kind and field only)
     history: list[Transition] = []
     approved_by: str | None = None
     appointment_id: str | None = None

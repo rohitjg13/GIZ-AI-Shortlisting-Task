@@ -1,7 +1,7 @@
-"""Secret blocker: finds credentials in free text, masks them, redacts them.
+"""Secret blocker: finds credentials in free text and redacts them.
 
 The raw secret never leaves `redact()`: callers only get the redacted text plus
-masked findings, so nothing downstream (session store, model backend, logs,
+findings that name the kind and field but hold no part of the value, so nothing downstream (session store, model backend, logs,
 audit log, Dynamics) can see it.
 """
 import math
@@ -14,7 +14,6 @@ from pydantic import BaseModel
 class Finding(BaseModel):
     kind: str  # password | api_key | private_key | connection_string | wifi_key | high_entropy | ...
     field: str  # where it was found: transcript, answer, work_done, ...
-    masked: str  # first two characters only, e.g. "So*********"
 
 
 # Words that commonly follow "password is/was" in a report without being a password.
@@ -66,10 +65,6 @@ def _looks_random(token: str) -> bool:
     return classes == 3 and shannon_entropy(token) >= ENTROPY_THRESHOLD
 
 
-def mask(secret: str) -> str:
-    return "*" * len(secret[:8]) if len(secret) < 6 else secret[:2] + "*" * min(len(secret) - 2, 10)
-
-
 def _spans(text: str) -> list[tuple[int, int, str]]:
     spans: list[tuple[int, int, str]] = []
 
@@ -98,9 +93,9 @@ def _spans(text: str) -> list[tuple[int, int, str]]:
 
 
 def redact(text: str, field: str = "text") -> tuple[str, list[Finding]]:
-    """Return (text with every secret replaced by [REDACTED:<kind>], masked findings)."""
+    """Return (text with every secret replaced by [REDACTED:<kind>], findings)."""
     spans = _spans(text or "")
-    findings = [Finding(kind=k, field=field, masked=mask(text[s:e])) for s, e, k in spans]
+    findings = [Finding(kind=k, field=field) for s, e, k in spans]
     for s, e, k in reversed(spans):
         text = text[:s] + f"[REDACTED:{k}]" + text[e:]
     return text, findings

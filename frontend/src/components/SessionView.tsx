@@ -155,14 +155,13 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
               <h2 className="font-display text-xl font-bold uppercase tracking-wide">Secret blocked</h2>
             </div>
             <p className="text-[15px] leading-snug">
-              Nothing is saved or sent while a secret is in the report. The value was masked before it was stored.
+              Nothing is saved or sent while a secret is in the report. The value was removed before it was stored and is not shown anywhere.
               Put credentials in the password vault, not in the service report.
             </p>
             <ul className="flex flex-col gap-1.5">
               {session.findings.map((f, i) => (
                 <li key={i} className="flex items-center justify-between gap-2 rounded-md bg-danger-soft px-3 py-2">
                   <span className="font-display text-sm font-semibold uppercase tracking-wider">{f.kind.replace(/_/g, " ")}</span>
-                  <span className="font-mono text-sm">{f.masked}</span>
                   <span className="font-mono text-xs text-muted">in {f.field.replace(/_/g, " ")}</span>
                 </li>
               ))}

@@ -1,6 +1,6 @@
 import pytest
 
-from backend.secrets.blocker import mask, redact
+from backend.secrets.blocker import redact
 
 SECRETS = [
     ("The admin password is Sommer2027!", "password", "Sommer2027!"),
@@ -18,11 +18,10 @@ SECRETS = [
 
 
 @pytest.mark.parametrize("text,kind,secret", SECRETS)
-def test_secret_is_detected_masked_and_redacted(text, kind, secret):
+def test_secret_is_detected_and_redacted(text, kind, secret):
     clean, findings = redact(text, "transcript")
     assert [f.kind for f in findings] == [kind]
     assert secret not in clean and f"[REDACTED:{kind}]" in clean
-    assert secret not in findings[0].masked
 
 
 def test_spoken_secret_split_into_words_is_fully_redacted():
@@ -37,7 +36,6 @@ def test_spoken_secret_split_into_words_is_fully_redacted():
 def test_punctuation_glued_to_a_secret_is_redacted_with_it():
     clean, findings = redact("The admin password is Sommer2027! and the new VPN key is kX9mP2vQ7zL.")
     assert clean == "The admin password is [REDACTED:password] and the new VPN key is [REDACTED:api_key]."
-    assert findings[0].masked == "So*********"
 
 
 def test_ordinary_service_notes_are_not_flagged():
@@ -46,9 +44,9 @@ def test_ordinary_service_notes_are_not_flagged():
     assert redact(note)[1] == []
 
 
-def test_mask_shows_at_most_two_characters():
-    assert mask("Sommer2027!") == "So*********"
-    assert mask("abc") == "***"
+def test_findings_hold_no_part_of_the_secret():
+    _, findings = redact("The admin password is Sommer2027!", "transcript")
+    assert findings[0].model_dump() == {"kind": "password", "field": "transcript"}
 
 
 def test_redaction_markers_do_not_trigger_again():

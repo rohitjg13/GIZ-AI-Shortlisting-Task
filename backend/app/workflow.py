@@ -141,7 +141,7 @@ class Workflow:
         s.findings = findings
         kinds = ", ".join(sorted({f.kind.replace("_", " ") for f in findings}))
         s.chat.append(ChatMessage(role="assistant", text=(
-            f"I found something that looks like a secret ({kinds}) and masked it. Credentials belong in the password vault, "
+            f"I found something that looks like a secret ({kinds}) and removed it. Credentials belong in the password vault, "
             "not in the report. Please confirm the redaction to continue.")))
         s.to(State.SECRET_BLOCKED, f"{len(findings)} secret(s) found")
 
