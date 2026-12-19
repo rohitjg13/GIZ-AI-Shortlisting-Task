@@ -95,11 +95,12 @@ Every answer re-runs extraction over the whole conversation. Hand edits always w
 ## Results and next steps
 
 - **55 pytest tests**, under 1 s: transitions, every rule, eleven secret types, LLM grounding, write-back, audit hash and retry
+- **No signal, no lost notes**: a note captured offline waits on the phone (IndexedDB) and uploads when back online
 - `docker compose up` verified with the mock; all six demo scenarios run through nginx; UI checked at 375 px
 - `MODEL_BACKEND=local` verified (faster-whisper + llama3.2:3b, CPU): same follow-up questions as the mock. To get there, small-model output is **grounded** in the note (ticket id only in the prompt; values without a cue in the note are dropped)
 
 **Limits:** no auth yet, in-memory sessions, the mock parser is English-only, no overnight jobs
 
-**Next:** Entra ID sign-in and the real Dynamics client (`CloseIncident`) · Postgres sessions and audit · offline PWA queue · German prompts · an audited "not a secret" override · accuracy benchmark on anonymised notes
+**Next:** Entra ID sign-in and the real Dynamics client (`CloseIncident`) · Postgres sessions and audit · service worker so the app opens offline · German prompts · an audited "not a secret" override · accuracy benchmark on anonymised notes
 
 <!-- Close: model-agnostic, so the systems house can start with a hosted API and move on-prem without code changes. -->

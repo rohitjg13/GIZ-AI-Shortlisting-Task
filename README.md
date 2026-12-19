@@ -52,8 +52,9 @@ the `MODEL_BACKEND` environment variable. Copy `.env.example` to `.env` to set t
   `WHISPER_MODEL=tiny|base`.
 - `api`: any OpenAI-compatible endpoint (Azure OpenAI, a vLLM server, Ollama's `/v1`, ...). Set
   `LLM_API_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` and optionally `STT_API_MODEL` in `.env`. Keys are only ever
-  read from the environment. Checked against Ollama's `/v1` for extraction (same drafts and follow-up
-  questions as `local`); the transcription call is covered by a protocol test only.
+  read from the environment. Verified end to end with OpenAI (`whisper-1` for speech, `gpt-4.1-mini` for
+  extraction): about 5 s per note and 2 s per answer. Note that in this mode the audio reaches the provider's
+  speech-to-text before the secret blocker can see the text.
 
 `--build` matters when you switch to `local`: the backend image installs faster-whisper only when built with
 `MODEL_BACKEND=local`.
@@ -90,6 +91,10 @@ cd frontend && npm install && npm run dev        # http://localhost:5173, proxie
 | `tkt1007_secret.wav` | TKT-1007 | Fake admin password and VPN key: secret blocker |
 
 Failed write-back and retry: `curl -X POST "localhost:8001/_mock/fail-next?count=1"` before approving.
+
+No signal on site: open a ticket, then set Chrome DevTools → Network to **Offline** and submit a voice or typed
+note. It is kept on the phone (IndexedDB, "Saved on this phone") and uploads by itself when the connection is
+back, also after the tab was closed and the job reopened. The stored copy is deleted once it is uploaded.
 
 ## Repository layout
 

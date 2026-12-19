@@ -36,7 +36,8 @@ read from the environment, and `.env` is ignored by git and Docker.
 
 **Frontend** (`frontend/`). React 19, Vite, TypeScript and Tailwind 4, designed for 375 px: touch targets of at
 least 48 px, a sticky approve bar, native `type=time` inputs and bundled fonts. It holds no business logic and
-renders the session the backend returns: state, transcript, open questions and the editable report.
+renders the session the backend returns: state, transcript, open questions and the editable report. A note
+captured without signal is kept in IndexedDB and uploaded when the phone is back online (`src/outbox.ts`).
 
 **Backend** (`backend/`). `app/workflow.py` is the only place that changes a session; each step is one method.
 `state_machine/machine.py` holds the `State` enum, the transition table and the `Session`: `Session.to()` rejects
@@ -162,16 +163,14 @@ Example appointment payload and audit entry (shortened):
  "payload_sha256": "d2c7…", "outcome": "ok", "error": null}
 ```
 
-The custom prefix `td_` stands in for a real solution publisher prefix. Against real Dynamics, `DynamicsClient`
-needs an OAuth token from an Entra ID app registration (client credentials or on-behalf-of). Resolving a case
-then uses the `CloseIncident` action instead of a status PATCH. Both are contained in that one class.
+`td_` stands in for a real publisher prefix. Real Dynamics needs an Entra ID OAuth token and resolves a case with
+the `CloseIncident` action instead of a status PATCH; both changes stay inside `DynamicsClient`.
 
 ## 5. Scaling and deployment
 
-The three services are stateless containers except for two things. Sessions live in an in-memory dict, and the
-audit log is a JSONL file on a volume. Both are marked in the code as deliberate MVP shortcuts. Before running
-more than one replica, sessions move to Redis or Postgres and the audit log moves to an append-only Postgres table
-or immutable blob storage. Nothing else changes.
+The services are stateless except for sessions (an in-memory dict) and the audit log (a JSONL file on a volume),
+both marked in the code as deliberate MVP shortcuts. Before running more than one replica, sessions move to Redis
+or Postgres and the audit log to an append-only Postgres table or immutable blob storage. Nothing else changes.
 
 **Azure.**
 
@@ -183,28 +182,23 @@ or immutable blob storage. Nothing else changes.
 - **Models.** The `api` backend points at Azure OpenAI in an EU region (Germany West Central or Sweden Central)
   through a private endpoint, which keeps data in the EU for GDPR. For `local`, Ollama and whisper run as a
   separate app on a GPU workload profile (serverless GPU) or on an AKS GPU node pool.
-- **AKS** is the better fit once there are many tenants or customers need network isolation, or when the systems
-  house already runs Kubernetes. Each service gets a Deployment with a HorizontalPodAutoscaler, a GPU node pool
-  with taints runs the model server, KEDA scales on queue length if transcription becomes asynchronous, and
-  Azure Monitor and Application Insights collect logs. Audit entries contain no values, so they can be shipped as
-  they are.
+- **AKS** fits many tenants, network isolation or an existing Kubernetes estate: a Deployment and
+  HorizontalPodAutoscaler per service, a tainted GPU node pool for the model server, KEDA scaling on queue length
+  once transcription is asynchronous, and Azure Monitor for logs (audit entries hold no values).
 
 **Proxmox (on-premises).** This fits customers that do not want voice data in a public cloud.
 
 - **LXC** containers (unprivileged, with nesting enabled for Docker) run the frontend, backend and mock or a real
-  Dynamics proxy, using the same compose file. They start quickly and are cheap enough for one container per
-  customer.
+  Dynamics proxy, using the same compose file, cheap enough for one per customer.
 - **A VM with GPU passthrough** (PCIe/vfio) runs Ollama and faster-whisper (`MODEL_BACKEND=local`), so the
   backends are configured with `OLLAMA_URL` pointing at that VM. With two or more Proxmox nodes, HA groups
   restart the stateless containers on another node. Sessions and the audit log go to a Postgres VM backed by
   Proxmox Backup Server.
-- TLS comes from a reverse proxy (Caddy or Traefik) with an internal ACME CA or a corporate certificate.
-  Technicians outside the office reach it through the company VPN or WireGuard.
+- TLS from a reverse proxy (Caddy or Traefik) with an internal CA; technicians off site use the company VPN.
 
-**Capacity.** Extraction is one short LLM call per input. Measured on a laptop CPU inside Docker, one 20-second note
-takes 20 to 30 s for transcription plus extraction with a 3B model. A single GPU serving the 3B model and whisper
-brings that to a few seconds and handles dozens of technicians at once. The hosted API
-moves that limit to the provider's rate limits. The mock backend serves the UI and the tests without any model.
+**Capacity.** Extraction is one short LLM call per input. On a laptop CPU in Docker a 20-second note takes 15 to
+35 s with the 3B model; OpenAI takes about 5 s. One GPU brings local to a few seconds for dozens of technicians;
+the hosted API is bounded by the provider's rate limits. The mock serves the UI and the tests without any model.
 
 ## 6. Quality, limits and next steps
 
@@ -212,15 +206,12 @@ moves that limit to the provider's rate limits. The mock backend serves the UI a
   types, word-split spoken secrets, false-positive and no-leak checks, re-asked questions, hand-edit precedence, blocking at each stage,
   LLM grounding, the `api` adapter's requests, write-back payload and incident update, the audit hash, and retry without duplicates when either the POST or
   the PATCH fails. An end-to-end API test drives a sample WAV from upload to `GET /audit`.
-- **Verified.** `docker compose up` with `MODEL_BACKEND=mock`: all six demo scenarios through nginx, UI at 375 px.
-  `MODEL_BACKEND=local` with the compose profile (faster-whisper `base` + `llama3.2:3b`, CPU only): four recordings
-  produce the same follow-up questions as the mock, and one runs through to write-back. This run found that whisper
-  splits a spoken secret into words ("KX9 MP2 VQ7 ZL"); keyword-triggered secrets are now redacted to the end of the
-  clause. `MODEL_BACKEND=api` against Ollama's OpenAI-compatible `/v1`: the same drafts and follow-up questions for
-  typed notes; its transcription call is only tested against a stub.
-- **Limits.** The mock parser only knows the synthetic device catalogue and English phrasing (the LLM backends
-  handle free text and German). Overnight jobs are not modelled. There is no authentication yet. A short dictionary
-  password said without a trigger like "password is" would get past the blocker.
-- **Next steps.** Entra ID sign-in and the real Dynamics client; persistent sessions with an offline queue in the
-  PWA; German prompts and samples; an audited "not a secret" override; an extraction accuracy benchmark for the 3B
-  models on anonymised real notes.
+- **Verified.** `mock`: all six scenarios through nginx, UI at 375 px. `local` (faster-whisper `base` +
+  `llama3.2:3b`, CPU): the same follow-up questions as the mock, through to write-back; it showed whisper splitting
+  a spoken key into words ("KX9 MP2 VQ7 ZL"), so keyword-triggered secrets are redacted to the end of the clause.
+  `api` with OpenAI (`whisper-1`, `gpt-4.1-mini`): the same questions, about 5 s per note and 2 s per answer.
+- **Limits.** The mock parser knows only the synthetic devices and English (the LLM backends handle free text and
+  German). No overnight jobs and no authentication yet. A short dictionary password said without a trigger like
+  "password is" can get past the blocker.
+- **Next steps.** Entra ID sign-in and the real Dynamics client; persistent sessions; an offline app shell
+  (service worker); German prompts and samples; an audited "not a secret" override; an accuracy benchmark.
