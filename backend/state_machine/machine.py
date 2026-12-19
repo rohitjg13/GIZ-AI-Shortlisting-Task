@@ -60,6 +60,10 @@ class Session(BaseModel):
     state: State = State.NEW
     transcript: str = ""  # already redacted
     draft: ReportDraft | None = None
+    # Last model output (already redacted) and the conversation it came from: a hand edit does not change the
+    # conversation, so it reuses this instead of a 15-20 s model call. Internal, not sent to the UI.
+    extracted: ReportDraft | None = Field(default=None, exclude=True)
+    extracted_from: str = Field(default="", exclude=True)
     manual: dict[str, Any] = {}  # fields the technician edited by hand: these win over extraction
     questions: list[Question] = []  # open follow-up questions
     pending_question_id: str | None = None  # the one the chat is waiting on

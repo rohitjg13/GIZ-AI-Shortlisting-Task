@@ -18,7 +18,7 @@ def test_end_to_end_with_sample_recording(api):
     sid = api.post("/sessions", json={"ticket_id": "TKT-1004"}).json()["id"]
     wav = api.get("/samples/tkt1004_contradictions.wav").content
     s = api.post(f"/sessions/{sid}/audio", files={"file": ("note.wav", wav, "audio/wav")}).json()
-    assert s["state"] == "NEEDS_FOLLOWUP"
+    assert s["state"] == "NEEDS_FOLLOWUP" and "extracted" not in s  # the model-output cache stays server-side
     assert [q["id"] for q in s["questions"]] == ["resolved_but_parts_to_order", "device_mismatch"]
     s = api.post(f"/sessions/{sid}/answer", json={"text": "Pending parts, the connector is on order."}).json()
     s = api.post(f"/sessions/{sid}/answer", json={"text": "It was the AP3, my mistake."}).json()

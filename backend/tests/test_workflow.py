@@ -98,7 +98,22 @@ def test_secret_in_extracted_fields_blocks(dynamics_http, audit, session, notes)
     s = session()
     wf.add_note(s, notes["tkt1001_complete"])
     assert s.state == State.SECRET_BLOCKED and s.findings[0].field == "follow_up_action"
-    assert "tok_9f8e7d6c5b4a" not in s.model_dump_json()
+    assert "tok_9f8e7d6c5b4a" not in s.model_dump_json() + s.extracted.model_dump_json()
+    wf.confirm_redaction(s)  # reuses the redacted model output: a model that keeps echoing it cannot re-block forever
+    assert s.state == State.READY_FOR_REVIEW
+
+
+def test_hand_edit_reruns_the_rules_but_not_the_model(dynamics_http, audit, session, notes):
+    from backend.app.dynamics import DynamicsClient
+    spy = SpyAdapter()
+    wf = Workflow(spy, DynamicsClient(http=dynamics_http), audit)
+    s = session("TKT-1002")
+    wf.add_note(s, notes["tkt1002_missing_info"])
+    assert s.pending_question_id == "missing_end_time" and len(spy.seen) == 1
+    wf.edit(s, {"end_time": "14:20"})
+    assert s.pending_question_id == "missing_status" and len(spy.seen) == 1
+    wf.answer(s, "resolved")  # a new answer changes the conversation: extract again
+    assert s.state == State.READY_FOR_REVIEW and len(spy.seen) == 2 and s.draft.end_time == "14:20"
 
 
 def test_write_back_rescans_the_payload(workflow, session, notes, dynamics_http):

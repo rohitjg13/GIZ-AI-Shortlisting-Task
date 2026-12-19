@@ -149,16 +149,22 @@ class Workflow:
         return "\n".join([s.transcript] + [f"Q: {a.question}\nA: {a.answer}" for a in s.answers])
 
     def _refresh(self, s: Session) -> None:
-        """Re-extract from the whole conversation, re-apply answers and edits, then route."""
+        """Extract from the whole conversation (cached until it changes), re-apply answers and edits, then route."""
         first_extraction = s.draft is None
-        draft = self.adapter.extract(self._conversation(s), s.ticket)
+        conversation, fresh = self._conversation(s), []
+        if s.extracted is None or s.extracted_from != conversation:
+            # a model could echo something odd: scan its output, and cache only the redacted version
+            s.extracted, fresh = redact_draft(self.adapter.extract(conversation, s.ticket))
+            s.extracted_from = conversation
+        draft = s.extracted.model_copy(deep=True)  # answers and edits below must not change the cache
         for a in s.answers:
             apply_answer(a.question_id, draft, a.answer, s.ticket)
         draft = draft.model_copy(update=s.manual)
         if draft.duration_minutes is None and draft.start_time and draft.end_time:
             diff = minutes_between(draft.start_time, draft.end_time)
             draft.duration_minutes = diff if diff > 0 else None
-        s.draft, findings = redact_draft(draft)  # a model could echo something odd: scan its output too
+        s.draft, findings = redact_draft(draft)
+        findings = fresh + findings
         if first_extraction:
             s.to(State.EXTRACTED, f"extracted by {self.adapter.name}")
         if findings:
