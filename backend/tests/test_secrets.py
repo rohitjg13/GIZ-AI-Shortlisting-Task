@@ -34,6 +34,12 @@ def test_spoken_secret_split_into_words_is_fully_redacted():
     assert "finished at 10:50, resolved." in clean
 
 
+def test_punctuation_glued_to_a_secret_is_redacted_with_it():
+    clean, findings = redact("The admin password is Sommer2027! and the new VPN key is kX9mP2vQ7zL.")
+    assert clean == "The admin password is [REDACTED:password] and the new VPN key is [REDACTED:api_key]."
+    assert findings[0].masked == "So*********"
+
+
 def test_ordinary_service_notes_are_not_flagged():
     note = ("Serial SN-8F3K29XQ7LMN2P4R, asset AST-2201, started 9:15. The password was changed by the "
             "customer, password reset done. The pin is bent. Appointment 451791e5-d61a-4965-9914-ecaf017f4b59.")

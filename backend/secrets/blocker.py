@@ -85,6 +85,10 @@ def _spans(text: str) -> list[tuple[int, int, str]]:
             end -= len(value) - len(stripped)
             if group == "s" and (stripped.split() or [""])[0].lower() in _NOT_SECRETS:
                 continue
+            if group == "s":
+                # "Sommer2027! and ...": a ! or ? glued to the value is part of the secret, not the sentence end.
+                while end < len(text) and text[end] in "!?":
+                    end += 1
             if end > start and free(start, end):
                 spans.append((start, end, kind))
     for m in _TOKEN.finditer(text):
