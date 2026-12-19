@@ -22,7 +22,7 @@ Requirements: Docker with Compose v2. For tests: Python 3.12.
 
 ```bash
 docker compose up --build              # UI :8080, backend :8000/docs, mock Dynamics :8001
-.venv/bin/pytest                       # 52 tests, run from the repository root
+.venv/bin/pytest                       # 53 tests, run from the repository root
 MODEL_BACKEND=local docker compose --profile local up --build   # faster-whisper + Ollama
 MODEL_BACKEND=api   docker compose up --build                   # OpenAI-compatible endpoint from .env
 ```
@@ -232,15 +232,16 @@ moves that limit to the provider's rate limits. The mock backend serves the UI a
 
 ## 6. Quality, limits and next steps
 
-- **Tests.** 52 pytest cases run in under a second: every transition rule, each follow-up rule, eleven secret
+- **Tests.** 53 pytest cases run in under a second: every transition rule, each follow-up rule, eleven secret
   types, word-split spoken secrets, false-positive and masking checks, re-asked questions, hand-edit precedence, blocking at each stage,
-  LLM grounding, write-back payload and incident update, the audit hash, and retry without duplicates when either the POST or
+  LLM grounding, the `api` adapter's requests, write-back payload and incident update, the audit hash, and retry without duplicates when either the POST or
   the PATCH fails. An end-to-end API test drives a sample WAV from upload to `GET /audit`.
 - **Verified.** `docker compose up` with `MODEL_BACKEND=mock`: all six demo scenarios through nginx, UI at 375 px.
   `MODEL_BACKEND=local` with the compose profile (faster-whisper `base` + `llama3.2:3b`, CPU only): four recordings
   produce the same follow-up questions as the mock, and one runs through to write-back. This run found that whisper
   splits a spoken secret into words ("KX9 MP2 VQ7 ZL"); keyword-triggered secrets are now redacted to the end of the
-  clause.
+  clause. `MODEL_BACKEND=api` against Ollama's OpenAI-compatible `/v1`: the same drafts and follow-up questions for
+  typed notes; its transcription call is only tested against a stub.
 - **Limits.** The mock parser only knows the synthetic device catalogue and English phrasing (the LLM backends
   handle free text and German). Overnight jobs are not modelled. There is no authentication yet. A short dictionary
   password said without a trigger like "password is" would get past the blocker.

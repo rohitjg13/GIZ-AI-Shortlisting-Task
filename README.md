@@ -52,7 +52,8 @@ the `MODEL_BACKEND` environment variable. Copy `.env.example` to `.env` to set t
   `WHISPER_MODEL=tiny|base`.
 - `api`: any OpenAI-compatible endpoint (Azure OpenAI, a vLLM server, Ollama's `/v1`, ...). Set
   `LLM_API_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` and optionally `STT_API_MODEL` in `.env`. Keys are only ever
-  read from the environment.
+  read from the environment. Checked against Ollama's `/v1` for extraction (same drafts and follow-up
+  questions as `local`); the transcription call is covered by a protocol test only.
 
 `--build` matters when you switch to `local`: the backend image installs faster-whisper only when built with
 `MODEL_BACKEND=local`.
@@ -65,7 +66,7 @@ uv pip install -r backend/requirements-dev.txt   # or: .venv/bin/pip install -r 
 .venv/bin/pytest                        # run from the repository root
 ```
 
-52 tests covering the state machine, every follow-up rule, the secret blocker, LLM output grounding, write-back, retry and the audit log.
+53 tests covering the state machine, every follow-up rule, the secret blocker, LLM output grounding, write-back, retry and the audit log.
 Run them from the repository root: `backend/secrets/` must not shadow Python's standard `secrets` module, so
 `backend/` is never put on `sys.path` by itself.
 
