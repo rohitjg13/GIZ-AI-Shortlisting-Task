@@ -22,7 +22,7 @@ Requirements: Docker with Compose v2. For tests: Python 3.12.
 
 ```bash
 docker compose up --build              # UI :8080, backend :8000/docs, mock Dynamics :8001
-.venv/bin/pytest                       # 51 tests, run from the repository root
+.venv/bin/pytest                       # 52 tests, run from the repository root
 MODEL_BACKEND=local docker compose --profile local up --build   # faster-whisper + Ollama
 MODEL_BACKEND=api   docker compose up --build                   # OpenAI-compatible endpoint from .env
 ```
@@ -83,7 +83,9 @@ transcript plus each follow-up as `Q:`/`A:` lines. It then re-applies the answer
 hand edits, which always win, and derives the duration from start and end when none was stated. Last, it runs the
 rules. With no open questions the session goes to READY_FOR_REVIEW. Otherwise the first open question is asked in
 the chat, one question at a time. An answer that does not resolve its question gets that question asked again.
-The form stays editable throughout, so the technician can type over any field instead of answering.
+The form stays editable throughout, so the technician can type over any field instead of answering. The
+model only runs when the conversation changes: a hand edit reuses the last (already redacted) extraction and only
+re-runs the rules, so saving a field is instant even on a CPU-bound local model.
 
 **Follow-up rules.**
 
@@ -230,7 +232,7 @@ moves that limit to the provider's rate limits. The mock backend serves the UI a
 
 ## 6. Quality, limits and next steps
 
-- **Tests.** 51 pytest cases run in under a second: every transition rule, each follow-up rule, eleven secret
+- **Tests.** 52 pytest cases run in under a second: every transition rule, each follow-up rule, eleven secret
   types, word-split spoken secrets, false-positive and masking checks, re-asked questions, hand-edit precedence, blocking at each stage,
   LLM grounding, write-back payload and incident update, the audit hash, and retry without duplicates when either the POST or
   the PATCH fails. An end-to-end API test drives a sample WAV from upload to `GET /audit`.
