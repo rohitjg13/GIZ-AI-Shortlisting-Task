@@ -6,21 +6,27 @@ import { Card, MicIcon, RedactedText, SendIcon, StopIcon } from "./ui";
 interface Props {
   session: Session;
   busy: boolean;
+  thinking: boolean;
   onAnswer: (text: string) => void;
   onAnswerAudio: (blob: Blob, filename: string) => void;
 }
 
 const STATUS_CHIPS = ["Resolved", "Pending parts", "Needs revisit"];
 
-export function ChatPanel({ session, busy, onAnswer, onAnswerAudio }: Props) {
+export function ChatPanel({ session, busy, thinking, onAnswer, onAnswerAudio }: Props) {
   const [text, setText] = useState("");
-  const rec = useRecorder(onAnswerAudio);
+  const [sent, setSent] = useState("");  // shown at once; the stored (redacted) answer replaces it when the model is done
+  const rec = useRecorder((blob, name) => {
+    setSent("Voice answer");
+    onAnswerAudio(blob, name);
+  });
   const open = session.state === "NEEDS_FOLLOWUP";
   const pending = session.questions.find((q) => q.id === session.pending_question_id);
   const kindOf = (id: string | null) => session.questions.find((q) => q.id === id)?.kind ?? (id?.startsWith("missing") ? "missing" : "contradiction");
 
   function send(value = text) {
     if (!value.trim()) return;
+    setSent(value);
     onAnswer(value);
     setText("");
   }
@@ -49,6 +55,20 @@ export function ChatPanel({ session, busy, onAnswer, onAnswerAudio }: Props) {
             </div>
           </li>
         ))}
+        {thinking && (
+          <>
+            {open && sent && (
+              <li className="flex justify-end">
+                <div className="max-w-[85%] rounded-lg rounded-br-sm border-[1.5px] border-ink bg-ink px-3 py-2 text-[16px] leading-snug text-paper opacity-60">{sent}</div>
+              </li>
+            )}
+            <li role="status" className="flex animate-rise justify-start">
+              <div className="rounded-lg rounded-bl-sm border-[1.5px] border-dashed border-ink bg-card px-3 py-2 text-[16px] text-muted">
+                <span className="animate-pulse">Thinking…</span>
+              </div>
+            </li>
+          </>
+        )}
       </ol>
 
       {open && (

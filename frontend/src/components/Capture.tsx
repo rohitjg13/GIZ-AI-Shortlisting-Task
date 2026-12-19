@@ -10,6 +10,8 @@ interface Props {
   onNote: (text: string) => void;
 }
 
+type Source = "voice" | "sample" | "note";
+
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export function Capture({ ticketId, busy, onAudio, onNote }: Props) {
@@ -17,6 +19,15 @@ export function Capture({ ticketId, busy, onAudio, onNote }: Props) {
   const [samples, setSamples] = useState<Sample[]>([]);
   const [picked, setPicked] = useState("");
   const [text, setText] = useState("");
+  const [from, setFrom] = useState<Source | null>(null);
+  // Shown under whichever control started the request, so the technician sees it while the models run.
+  const working = (source: Source) =>
+    busy && from === source && (
+      <p role="status" className={`${source === "note" ? "mt-3 " : ""}animate-pulse text-center font-display text-sm font-semibold uppercase tracking-widest text-signal-deep`}>
+        {source === "note" ? "Extracting the report…" : "Transcribing and extracting…"}
+        <span className="block font-sans text-xs normal-case tracking-normal text-muted">On-device models can take up to a minute.</span>
+      </p>
+    );
 
   useEffect(() => {
     api.samples().then((all) => {
@@ -36,7 +47,7 @@ export function Capture({ ticketId, busy, onAudio, onNote }: Props) {
       <Card title="Voice note">
         <div className="flex flex-col items-center gap-3 py-3">
           <button
-            onClick={rec.recording ? rec.stop : rec.start}
+            onClick={rec.recording ? rec.stop : () => { setFrom("voice"); rec.start(); }}
             disabled={busy}
             aria-label={rec.recording ? "Stop recording" : "Start recording"}
             className={`grid size-28 place-items-center rounded-full border-[1.5px] border-ink text-ink transition active:scale-95 disabled:opacity-40 ${
@@ -52,6 +63,7 @@ export function Capture({ ticketId, busy, onAudio, onNote }: Props) {
             Say what you found, what you did, parts, start and end time, and the status.
           </p>
           {rec.error && <p className="text-center text-sm font-medium text-danger">{rec.error}</p>}
+          {working("voice")}
         </div>
       </Card>
 
@@ -75,9 +87,10 @@ export function Capture({ ticketId, busy, onAudio, onNote }: Props) {
         {picked && (
           <div className="mt-3 flex flex-col gap-3">
             <audio key={picked} controls src={api.sampleUrl(picked)} className="w-full" />
-            <Button variant="dark" disabled={busy} onClick={sendSample}>
+            <Button variant="dark" disabled={busy} onClick={() => { setFrom("sample"); sendSample(); }}>
               <PlayIcon className="size-4" /> Transcribe sample
             </Button>
+            {working("sample")}
           </div>
         )}
       </Card>
@@ -90,9 +103,10 @@ export function Capture({ ticketId, busy, onAudio, onNote }: Props) {
           placeholder="Started at 9:10. Replaced the pickup roller… Finished at 10:05. Resolved."
           className="field-input resize-y leading-snug"
         />
-        <Button variant="ghost" className="mt-3 w-full" disabled={busy || !text.trim()} onClick={() => onNote(text)}>
+        <Button variant="ghost" className="mt-3 w-full" disabled={busy || !text.trim()} onClick={() => { setFrom("note"); onNote(text); }}>
           Submit note
         </Button>
+        {working("note")}
       </Card>
     </div>
   );

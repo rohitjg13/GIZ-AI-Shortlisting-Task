@@ -1,13 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type AuditEntry, type Session, type Ticket } from "../api";
 import { Capture } from "./Capture";
 import { ChatPanel } from "./ChatPanel";
 import { ReportForm } from "./ReportForm";
 import { BackIcon, Button, Card, CheckIcon, Priority, RedactedText, ShieldIcon, StateRail, formatWindow } from "./ui";
 
+/** What is running: "model" may call speech-to-text or the LLM (seconds to a minute on local models). */
+type Busy = "model" | "saving" | "writing" | "retrying";
+
 export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => void }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Busy | null>(null);
+  const queue = useRef(Promise.resolve());
   const [error, setError] = useState<string | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
 
@@ -21,16 +25,19 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [session?.state, ticket.ticket_id]);
 
-  async function run(step: () => Promise<Session>) {
-    setBusy(true);
-    setError(null);
-    try {
-      setSession(await step());
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  // One request at a time, in click order: a field saved on blur always lands before the Approve tap that blurred it.
+  function run(kind: Busy, step: () => Promise<Session>) {
+    queue.current = queue.current.then(async () => {
+      setBusy(kind);
+      setError(null);
+      try {
+        setSession(await step());
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setBusy(null);
+      }
+    });
   }
 
   if (!session) return <p className="py-10 text-center text-muted">{error ?? "Opening job…"}</p>;
@@ -38,8 +45,11 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
   const sid = session.id;
   const s = session.state;
   const editable = s === "NEEDS_FOLLOWUP" || s === "READY_FOR_REVIEW";
+  // A save never locks anything: the queue orders it. Disabling controls during a save would swallow the tap that
+  // blurred the field (mousedown starts the save, the button is disabled before the click lands).
+  const locked = busy !== null && busy !== "saving";
   const highlight = new Set(session.questions.flatMap((q) => q.fields));
-  const approveAndSync = () => run(async () => {
+  const approveAndSync = () => run("writing", async () => {
     const approved = await api.approve(sid);
     return approved.state === "APPROVED" ? api.writeBack(sid) : approved;
   });
@@ -122,9 +132,9 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
       {(s === "NEW" || s === "TRANSCRIBED") && (
         <Capture
           ticketId={ticket.ticket_id}
-          busy={busy}
-          onAudio={(blob, name) => run(() => api.audio(sid, blob, name))}
-          onNote={(text) => run(() => api.note(sid, text))}
+          busy={locked}
+          onAudio={(blob, name) => run("model", () => api.audio(sid, blob, name))}
+          onNote={(text) => run("model", () => api.note(sid, text))}
         />
       )}
 
@@ -157,7 +167,7 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
                 </li>
               ))}
             </ul>
-            <Button variant="danger" disabled={busy} onClick={() => run(() => api.confirmRedaction(sid))}>
+            <Button variant="danger" disabled={locked} onClick={() => run("model", () => api.confirmRedaction(sid))}>
               Confirm redaction &amp; continue
             </Button>
           </div>
@@ -167,15 +177,16 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
       {session.chat.length > 0 && (
         <ChatPanel
           session={session}
-          busy={busy}
-          onAnswer={(text) => run(() => api.answer(sid, text))}
-          onAnswerAudio={(blob, name) => run(() => api.answerAudio(sid, blob, name))}
+          busy={locked}
+          thinking={busy === "model"}
+          onAnswer={(text) => run("model", () => api.answer(sid, text))}
+          onAnswerAudio={(blob, name) => run("model", () => api.answerAudio(sid, blob, name))}
         />
       )}
 
       {session.draft && (
-        <ReportForm draft={session.draft} editable={editable && !busy} highlight={highlight}
-          onSave={(changes) => run(() => api.edit(sid, changes))} />
+        <ReportForm draft={session.draft} editable={editable && !locked} saving={busy === "saving"}
+          highlight={highlight} onSave={(changes) => run("saving", () => api.edit(sid, changes))} />
       )}
 
       {session.history.length > 0 && (
@@ -197,13 +208,13 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
         <div className="fixed inset-x-0 bottom-0 z-10 border-t-[1.5px] border-ink bg-paper/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
           <div className="mx-auto max-w-3xl">
             {s === "READY_FOR_REVIEW" && (
-              <Button variant="primary" className="w-full" disabled={busy} onClick={approveAndSync}>
-                <CheckIcon /> {busy ? "Writing back…" : "Approve & write back"}
+              <Button variant="primary" className="w-full" disabled={locked} onClick={approveAndSync}>
+                <CheckIcon /> {busy === "writing" ? "Writing back…" : "Approve & write back"}
               </Button>
             )}
             {s === "FAILED" && (
-              <Button variant="danger" className="w-full" disabled={busy} onClick={() => run(() => api.writeBack(sid))}>
-                {busy ? "Retrying…" : "Retry write-back"}
+              <Button variant="danger" className="w-full" disabled={locked} onClick={() => run("retrying", () => api.writeBack(sid))}>
+                {busy === "retrying" ? "Retrying…" : "Retry write-back"}
               </Button>
             )}
             {s === "WRITTEN_BACK" && (

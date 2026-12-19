@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Draft, Status } from "../api";
 import { Card } from "./ui";
 
@@ -32,15 +32,22 @@ const toForm = (d: Draft) =>
 interface Props {
   draft: Draft;
   editable: boolean;
+  saving: boolean;
   highlight: Set<string>;
   onSave: (changes: Record<string, unknown>) => void;
 }
 
 /** The report entry. Each field saves on blur; the backend re-runs every check after a save. */
-export function ReportForm({ draft, editable, highlight, onSave }: Props) {
+export function ReportForm({ draft, editable, saving, highlight, onSave }: Props) {
   const [values, setValues] = useState(() => toForm(draft));
   const original = toForm(draft);
-  useEffect(() => setValues(toForm(draft)), [JSON.stringify(draft)]);
+  const server = useRef(original);
+  // A save's response must not wipe what is being typed in another field: only take the fields the server changed.
+  useEffect(() => {
+    const next = toForm(draft);
+    setValues((v) => Object.fromEntries(Object.keys(next).map((k) => [k, next[k] !== server.current[k] ? next[k] : v[k]])));
+    server.current = next;
+  }, [JSON.stringify(draft)]);
 
   const save = (key: string) => {
     if (values[key] !== original[key]) onSave({ [key]: values[key] });
@@ -48,7 +55,7 @@ export function ReportForm({ draft, editable, highlight, onSave }: Props) {
   const ring = (key: string) => (highlight.has(key) ? "ring-2 ring-caution ring-offset-2 ring-offset-card rounded-md" : "");
 
   return (
-    <Card title="Service report" aside={!editable && <span className="font-mono text-[11px] text-muted">read-only</span>}>
+    <Card title="Service report" aside={(saving || !editable) && <span className="font-mono text-[11px] text-muted">{saving ? "saving…" : "read-only"}</span>}>
       <div className="grid grid-cols-2 gap-x-3 gap-y-4">
         <fieldset className={`col-span-2 ${ring("status")}`}>
           <legend className="field-label mb-1.5">
