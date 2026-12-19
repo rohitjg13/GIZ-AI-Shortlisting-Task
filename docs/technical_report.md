@@ -111,7 +111,7 @@ re-runs the rules, so saving a field is instant even on a CPU-bound local model.
 
 A short stop-list keeps "the password was changed" from triggering. Anything it finds is replaced by
 `[REDACTED:<kind>]` *before* the text is stored, so the raw value never reaches the session, a model, a log, the
-audit file or Dynamics. The technician sees each finding masked to its first two characters (`So*********`). The
+audit file or Dynamics. The technician sees only the kind and where it was found ("password, in transcript"), never any characters. The
 session stays in SECRET_BLOCKED until they confirm the redaction. A test checks that the fake password never
 appears in the session JSON, in what the model was sent, in the Dynamics data or in the audit file.
 

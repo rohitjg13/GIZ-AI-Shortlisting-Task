@@ -5,7 +5,7 @@ GIZ AI Innovation Challenge 2027, Challenge IV (TechDoc AI for on-site IT servic
 A field technician opens a ticket on their phone, speaks or types what they did, answers a few short follow-up
 questions, checks the generated service report and approves it. The report is written back to Dynamics 365
 (here: a mock of its Web API), and every write lands in an audit log. Credentials that slip into the note are
-caught and masked before anything is stored or sent to a model.
+caught and removed before anything is stored or sent to a model.
 
 All data in this repository is synthetic: companies, people, devices, tickets, recordings and the "password" in
 the demo recording are made up.

@@ -84,7 +84,7 @@ Every answer re-runs extraction over the whole conversation. Hand edits always w
 ## Trust: secret blocker and audit log
 
 - Detects passwords (incl. *Kennwort*, `pw:`), Wi-Fi keys, API keys and tokens, private keys, connection strings and high-entropy strings
-- **Redacts before storing**: the raw value never reaches the session, the model, logs, audit or Dynamics, and the technician sees `So*********`
+- **Redacts before storing**: the raw value never reaches the session, the model, logs, audit or Dynamics, and the technician sees only the kind ("password, in transcript"), not a single character
 - Found in testing: whisper writes a spoken key as `KX9 MP2 VQ7 ZL`, so redaction now runs to the **end of the clause**. There is a regression test for it.
 - Scanned again on the final payload before anything is sent
 - Audit entry per write (POST appointment, PATCH incident): who, when, ticket, **field names only**, SHA-256 of the payload, outcome. Retry never duplicates the appointment.
