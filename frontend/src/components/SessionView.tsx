@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type AuditEntry, type Session, type Ticket } from "../api";
+import { isNetworkError, outbox, type Pending } from "../outbox";
 import { Capture } from "./Capture";
 import { ChatPanel } from "./ChatPanel";
 import { ReportForm } from "./ReportForm";
@@ -7,6 +8,9 @@ import { BackIcon, Button, Card, CheckIcon, Priority, RedactedText, ShieldIcon, 
 
 /** What is running: "model" may call speech-to-text or the LLM (seconds to a minute on local models). */
 type Busy = "model" | "saving" | "writing" | "retrying";
+type Note = Pick<Pending, "kind" | "blob" | "filename" | "text">;
+
+const send = (sid: string, c: Note) => (c.kind === "audio" ? api.audio(sid, c.blob!, c.filename!) : api.note(sid, c.text!));
 
 export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => void }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -15,6 +19,8 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
   const [error, setError] = useState<string | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [confirmRedo, setConfirmRedo] = useState(false);
+  const [pending, setPending] = useState<Pending[]>([]); // notes saved on the phone while offline
+  const flushing = useRef(false);
 
   useEffect(() => {
     if (!confirmRedo) return;
@@ -32,13 +38,43 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [session?.state, ticket.ticket_id]);
 
+  // Upload a note saved offline: when the ticket opens and whenever the phone comes back online.
+  useEffect(() => {
+    if (!session) return;
+    const { id, state } = session;
+    const flush = async () => {
+      const items = await outbox.list(ticket.ticket_id);
+      setPending(items);
+      if (!items.length || !navigator.onLine || flushing.current || (state !== "NEW" && state !== "TRANSCRIBED")) return;
+      flushing.current = true;
+      const item = items[0];
+      run("model", async () => {
+        try {
+          const next = await send(id, item);
+          await outbox.remove(item.id);
+          return next;
+        } catch (e) {
+          if (!isNetworkError(e)) await outbox.remove(item.id); // the server refused it: retrying will not help
+          throw e;
+        } finally {
+          setPending(await outbox.list(ticket.ticket_id));
+          flushing.current = false;
+        }
+      });
+    };
+    flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, [session?.id, session?.state, ticket.ticket_id]);
+
   // One request at a time, in click order: a field saved on blur always lands before the Approve tap that blurred it.
-  function run(kind: Busy, step: () => Promise<Session>) {
+  function run(kind: Busy, step: () => Promise<Session | null>) {
     queue.current = queue.current.then(async () => {
       setBusy(kind);
       setError(null);
       try {
-        setSession(await step());
+        const next = await step();
+        if (next) setSession(next);
       } catch (e) {
         setError((e as Error).message);
       } finally {
@@ -64,6 +100,18 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
     setConfirmRedo(false);
     run("model", () => api.newSession(ticket.ticket_id));
   };
+  // No connection: keep the note on the phone instead of losing it; the effect above uploads it later.
+  const capture = (c: Note) => run("model", async () => {
+    try {
+      if (!navigator.onLine) throw new TypeError("offline");
+      return await send(sid, c);
+    } catch (e) {
+      if (!isNetworkError(e)) throw e;
+      await outbox.add({ ...c, ticket_id: ticket.ticket_id });
+      setPending(await outbox.list(ticket.ticket_id));
+      return null;
+    }
+  });
   const approveAndSync = () => run("writing", async () => {
     const approved = await api.approve(sid);
     return approved.state === "APPROVED" ? api.writeBack(sid) : approved;
@@ -144,12 +192,23 @@ export function SessionView({ ticket, onBack }: { ticket: Ticket; onBack: () => 
         </p>
       )}
 
-      {(s === "NEW" || s === "TRANSCRIBED") && (
+      {pending.length > 0 && (
+        <section role="status" className="animate-rise rounded-md border-[1.5px] border-ink bg-caution-soft p-4">
+          <h2 className="font-display text-xl font-bold uppercase tracking-wide">Saved on this phone</h2>
+          <p className="mt-1 text-[15px] leading-snug">
+            {pending[0].kind === "audio" ? "Voice note" : "Typed note"} from{" "}
+            {new Date(pending[0].at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. There is no
+            connection, so it uploads by itself when you are back online, even if you close the app and reopen this job.
+          </p>
+        </section>
+      )}
+
+      {(s === "NEW" || s === "TRANSCRIBED") && pending.length === 0 && (
         <Capture
           ticketId={ticket.ticket_id}
           busy={locked}
-          onAudio={(blob, name) => run("model", () => api.audio(sid, blob, name))}
-          onNote={(text) => run("model", () => api.note(sid, text))}
+          onAudio={(blob, filename) => capture({ kind: "audio", blob, filename })}
+          onNote={(text) => capture({ kind: "note", text })}
         />
       )}
 
