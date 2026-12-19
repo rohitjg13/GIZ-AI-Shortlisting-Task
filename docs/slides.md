@@ -44,29 +44,17 @@ GIZ AI Innovation Challenge 2027 · Challenge IV · Rohit J G
 
 ## Architecture
 
-```
-Phone browser (React, Vite, TS, Tailwind)
-      │  /api  (nginx)
-FastAPI backend ──────────────────────────────────────────────
-  Workflow ── State machine (enum + transition table, 409 on illegal moves)
-     ├─ Secret blocker      on transcript · answers · edits · model output · payload
-     ├─ Follow-up rules     check() → short question, resolve() ← short answer
-     └─ ModelAdapter        transcribe(audio) · extract(note, ticket)
-           mock │ local: faster-whisper + Ollama │ api: OpenAI-compatible
-  DynamicsClient ──▶ mock Dynamics 365 Web API (OData v9.2: incidents, appointments)
-  AuditLog       ──▶ append-only JSONL: who · when · ticket · fields · sha256
-```
+![h:480](diagrams/architecture.svg)
 
 Three containers, `docker compose up`, no keys needed. Ollama runs under an optional profile.
 
 ---
 
+<style scoped>table { font-size: 17px; } td, th { padding: 3px 10px; } p { font-size: 22px; margin: 6px 0 0; }</style>
+
 ## State machine and follow-up questions
 
-```
-NEW → TRANSCRIBED → EXTRACTED → NEEDS_FOLLOWUP ⇄ answer → READY_FOR_REVIEW → APPROVED → WRITTEN_BACK
-          any input with a secret → SECRET_BLOCKED (until confirmed)      write error → FAILED → retry
-```
+![w:1060](diagrams/states.svg)
 
 | Asks when | Example question |
 |---|---|
@@ -106,7 +94,7 @@ Every answer re-runs extraction over the whole conversation. Hand edits always w
 
 ## Results and next steps
 
-- **53 pytest tests**, under 1 s: transitions, every rule, eleven secret types, LLM grounding, write-back, audit hash and retry
+- **55 pytest tests**, under 1 s: transitions, every rule, eleven secret types, LLM grounding, write-back, audit hash and retry
 - `docker compose up` verified with the mock; all six demo scenarios run through nginx; UI checked at 375 px
 - `MODEL_BACKEND=local` verified (faster-whisper + llama3.2:3b, CPU): same follow-up questions as the mock. To get there, small-model output is **grounded** in the note (ticket id only in the prompt; values without a cue in the note are dropped)
 

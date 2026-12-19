@@ -11,3 +11,4 @@ table { border-collapse: collapse; width: 100%; margin: 5pt 0; font-size: 8.4pt;
 tr { break-inside: avoid; }
 th { background: #1b1a17; color: #f2ede2; text-align: left; }
 th, td { border: 0.6pt solid #d8d0bf; padding: 2.5pt 5pt; vertical-align: top; }
+img { display: block; width: 100%; margin: 6pt auto; }

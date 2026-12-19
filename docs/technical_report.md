@@ -22,7 +22,7 @@ Requirements: Docker with Compose v2. For tests: Python 3.12.
 
 ```bash
 docker compose up --build              # UI :8080, backend :8000/docs, mock Dynamics :8001
-.venv/bin/pytest                       # 53 tests, run from the repository root
+.venv/bin/pytest                       # 55 tests, run from the repository root
 MODEL_BACKEND=local docker compose --profile local up --build   # faster-whisper + Ollama
 MODEL_BACKEND=api   docker compose up --build                   # OpenAI-compatible endpoint from .env
 ```
@@ -32,38 +32,17 @@ read from the environment, and `.env` is ignored by git and Docker.
 
 ## 3. Architecture
 
-```
- Phone / tablet browser                     Docker Compose network
- ┌────────────────────┐   /api/*   ┌──────────────────────────────────────────────┐
- │ React + Vite (TS)  │──────────▶ │ nginx (frontend)                              │
- │ MediaRecorder, chat│            │   └─▶ FastAPI backend                         │
- │ report form        │            │        ├─ Workflow ── state machine (enum)    │
- └────────────────────┘            │        │    ├─ secret blocker (every input)   │
-                                   │        │    ├─ follow-up rules                │
-                                   │        │    └─ ModelAdapter ─┬─ mock          │
-                                   │        │                     ├─ local ─▶ Ollama (profile)
-                                   │        │                     └─ api ─▶ OpenAI-compatible URL
-                                   │        ├─ DynamicsClient ──▶ mock Dynamics 365 Web API
-                                   │        └─ AuditLog (JSONL volume)             │
-                                   └──────────────────────────────────────────────┘
-```
+![TechDoc AI architecture: browser, nginx, FastAPI backend, mock Dynamics, optional Ollama and hosted API](diagrams/architecture.svg)
 
-**Frontend** (`frontend/`). React 19, Vite, TypeScript and Tailwind 4. The flow is ticket list, ticket, capture
-(record, sample or typed note), transcript, chat-style follow-up, editable report, approve, then confirmation with
-the audit entries. It is designed for 375 px: touch targets of at least 48 px, a sticky approve bar and native
-inputs (`type=time`). Fonts are bundled so it works without internet. The UI keeps no business logic. It renders
-the session the backend returns, including the current state and the open questions.
+**Frontend** (`frontend/`). React 19, Vite, TypeScript and Tailwind 4, designed for 375 px: touch targets of at
+least 48 px, a sticky approve bar, native `type=time` inputs and bundled fonts. It holds no business logic and
+renders the session the backend returns: state, transcript, open questions and the editable report.
 
-**Backend** (`backend/`). FastAPI with four parts:
-
-- `state_machine/machine.py`: the `State` enum, an explicit transition table and a `Session` model. `Session.to()`
-  rejects any transition that is not in the table, and the API turns that into HTTP 409. Every transition is
-  recorded with a timestamp and a reason. The UI shows that history, which helps explain the machine in a demo.
-- `app/workflow.py`: the only place that changes a session. Capture, answer, edit, confirm-redaction, approve and
-  write-back are each one method.
-- `state_machine/followups.py`: one `Rule` per check. Each rule has a `check(draft, ticket)` that returns a
-  question and a `resolve(draft, answer, ticket)` that can read a short answer such as "14:20".
-- `secrets/blocker.py`: detection, masking and redaction.
+**Backend** (`backend/`). `app/workflow.py` is the only place that changes a session; each step is one method.
+`state_machine/machine.py` holds the `State` enum, the transition table and the `Session`: `Session.to()` rejects
+any move not in the table (HTTP 409) and records each one with a reason, shown in the UI. `state_machine/followups.py`
+has one `Rule` per check, with `check(draft, ticket)` returning a question and `resolve(draft, answer, ticket)`
+reading a short answer such as "14:20". `secrets/blocker.py` detects and redacts.
 
 **State machine.**
 
@@ -78,14 +57,11 @@ the session the backend returns, including the current state and the open questi
 | APPROVED | WRITTEN_BACK, FAILED, SECRET_BLOCKED (final payload scan) |
 | FAILED | WRITTEN_BACK (retry) |
 
-**Extraction loop.** After every input the workflow rebuilds the draft from the whole conversation: the
-transcript plus each follow-up as `Q:`/`A:` lines. It then re-applies the answer resolvers and the technician's
-hand edits, which always win, and derives the duration from start and end when none was stated. Last, it runs the
-rules. With no open questions the session goes to READY_FOR_REVIEW. Otherwise the first open question is asked in
-the chat, one question at a time. An answer that does not resolve its question gets that question asked again.
-The form stays editable throughout, so the technician can type over any field instead of answering. The
-model only runs when the conversation changes: a hand edit reuses the last (already redacted) extraction and only
-re-runs the rules, so saving a field is instant even on a CPU-bound local model.
+**Extraction loop.** After every input the workflow rebuilds the draft from the whole conversation (transcript
+plus `Q:`/`A:` lines), re-applies answer resolvers and hand edits (which always win), derives the duration from
+start and end, and runs the rules. No open questions: READY_FOR_REVIEW. Otherwise the first one is asked in the
+chat, and asked again if the answer does not resolve it. The model only runs when the conversation changes, so a
+hand edit only re-runs the rules and saving a field is instant even on a local model.
 
 **Follow-up rules.**
 
@@ -101,7 +77,7 @@ re-runs the rules, so saving a field is instant even on a CPU-bound local model.
 **Secret blocker.** The blocker runs on the transcript, on every answer and form edit, on the extracted fields
 (a model could echo something), and on the final write-back payload. It detects:
 
-- passwords: "password is …", "pw:", "Passwort", "Kennwort lautet …"
+- passwords: "password is …", "password to …", "pw:", "Passwort", "Kennwort lautet …"
 - Wi-Fi/WLAN keys
 - API keys and tokens: AWS, GitHub, Slack, `sk-…`, Google, JWT, Bearer, "token/secret/VPN key is …"
 - private key blocks
@@ -232,8 +208,8 @@ moves that limit to the provider's rate limits. The mock backend serves the UI a
 
 ## 6. Quality, limits and next steps
 
-- **Tests.** 53 pytest cases run in under a second: every transition rule, each follow-up rule, eleven secret
-  types, word-split spoken secrets, false-positive and masking checks, re-asked questions, hand-edit precedence, blocking at each stage,
+- **Tests.** 55 pytest cases run in under a second: every transition rule, each follow-up rule, eleven secret
+  types, word-split spoken secrets, false-positive and no-leak checks, re-asked questions, hand-edit precedence, blocking at each stage,
   LLM grounding, the `api` adapter's requests, write-back payload and incident update, the audit hash, and retry without duplicates when either the POST or
   the PATCH fails. An end-to-end API test drives a sample WAV from upload to `GET /audit`.
 - **Verified.** `docker compose up` with `MODEL_BACKEND=mock`: all six demo scenarios through nginx, UI at 375 px.

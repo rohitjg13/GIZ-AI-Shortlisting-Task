@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" font-family="'Avenir Next','Helvetica Neue',Arial,sans-serif">
+  <title>TechDoc AI session state machine</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1b1a17"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c4221b"/>
+    </marker>
+  </defs>
+  <style>
+    .n { fill: #fffdf7; stroke: #1b1a17; stroke-width: 1.5; }
+    .nt { font: 600 12px Menlo,'IBM Plex Mono',monospace; fill: #1b1a17; }
+    .lbl { font-size: 12.5px; fill: #3a3833; }
+    .note { font: 11px Menlo,'IBM Plex Mono',monospace; fill: #6e685c; }
+    .e { stroke: #1b1a17; stroke-width: 1.5; fill: none; marker-end: url(#a); }
+    .er { stroke: #c4221b; stroke-width: 1.5; fill: none; marker-end: url(#r); }
+    .dr { stroke: #c4221b; stroke-width: 1.3; fill: none; stroke-dasharray: 4 3; }
+  </style>
+
+  <!-- main path -->
+  <rect class="n" x="10"  y="70" width="60"  height="40" rx="20"/><text class="nt" x="40"  y="94" text-anchor="middle">NEW</text>
+  <rect class="n" x="115" y="70" width="104" height="40" rx="20"/><text class="nt" x="167" y="94" text-anchor="middle">TRANSCRIBED</text>
+  <rect class="n" x="264" y="70" width="88"  height="40" rx="20"/><text class="nt" x="308" y="94" text-anchor="middle">EXTRACTED</text>
+  <rect class="n" x="397" y="70" width="124" height="40" rx="20" style="fill:#fff4d1"/><text class="nt" x="459" y="94" text-anchor="middle">NEEDS_FOLLOWUP</text>
+  <rect class="n" x="566" y="70" width="138" height="40" rx="20"/><text class="nt" x="635" y="94" text-anchor="middle">READY_FOR_REVIEW</text>
+  <rect class="n" x="749" y="70" width="82"  height="40" rx="20"/><text class="nt" x="790" y="94" text-anchor="middle">APPROVED</text>
+  <rect class="n" x="876" y="70" width="114" height="40" rx="20" style="fill:#e2f3ea;stroke:#17734a"/><text class="nt" x="933" y="94" text-anchor="middle" style="fill:#17734a">WRITTEN_BACK</text>
+
+  <path class="e" d="M70,90 H113"/>
+  <path class="e" d="M219,90 H262"/>
+  <path class="e" d="M352,90 H395"/>
+  <path class="e" d="M521,90 H564"/>
+  <path class="e" d="M704,90 H747"/>
+  <path class="e" d="M831,90 H874"/>
+  <text class="lbl" x="92" y="64" text-anchor="middle">note</text>
+  <text class="lbl" x="726" y="64" text-anchor="middle">approve</text>
+
+  <!-- answer loop and edit back-edge -->
+  <path class="e" d="M430,70 C430,22 488,22 488,68"/>
+  <text class="lbl" x="459" y="22" text-anchor="middle">answer</text>
+  <path class="e" d="M650,70 V40 H508 V68"/>
+  <text class="lbl" x="579" y="34" text-anchor="middle">edit raises a question</text>
+
+  <!-- secret blocker: reachable from every step after capture -->
+  <path class="dr" d="M167,110 V138 M308,110 V138 M459,110 V138 M635,110 V138 M790,110 V138 M167,138 H790"/>
+  <path class="er" d="M459,138 V168"/>
+  <text class="lbl" x="175" y="155" style="fill:#c4221b">secret in any input</text>
+  <rect class="n" x="389" y="170" width="140" height="40" rx="6" style="fill:#fde8e6;stroke:#c4221b"/>
+  <text class="nt" x="459" y="194" text-anchor="middle" style="fill:#c4221b">SECRET_BLOCKED</text>
+  <path class="e" d="M529,190 H572"/>
+  <text class="lbl" x="578" y="194">confirm redaction → continue</text>
+
+  <!-- write-back failure and retry -->
+  <path class="er" d="M800,110 L842,168"/>
+  <text class="lbl" x="792" y="168" text-anchor="end" style="fill:#c4221b">write error</text>
+  <rect class="n" x="830" y="170" width="76" height="40" rx="6" style="fill:#fde8e6;stroke:#c4221b"/>
+  <text class="nt" x="868" y="194" text-anchor="middle" style="fill:#c4221b">FAILED</text>
+  <path class="e" d="M906,180 C935,180 940,150 940,112"/>
+  <text class="lbl" x="947" y="160">retry</text>
+
+  <text class="note" x="10" y="242">Any move not in the transition table is rejected with HTTP 409.</text>
+</svg>

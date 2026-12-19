@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" font-family="'Avenir Next','Helvetica Neue',Arial,sans-serif">
+  <title>TechDoc AI architecture</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1b1a17"/>
+    </marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c9400d"/>
+    </marker>
+  </defs>
+  <style>
+    .box { fill: #fffdf7; stroke: #1b1a17; stroke-width: 1.5; }
+    .dash { stroke-dasharray: 5 4; }
+    .inner { fill: #f2ede2; stroke: #1b1a17; stroke-width: 1.2; }
+    .hd { fill: #1b1a17; }
+    .hdt { fill: #f2ede2; font: 600 11px 'Avenir Next Condensed','Arial Narrow',sans-serif; letter-spacing: .09em; }
+    .t { font-size: 14px; font-weight: 600; fill: #1b1a17; }
+    .s { font-size: 12px; fill: #3a3833; }
+    .m { font: 11.5px Menlo,'IBM Plex Mono',monospace; fill: #3a3833; }
+    .lbl { font: 10.5px Menlo,'IBM Plex Mono',monospace; fill: #6e685c; }
+    .edge { stroke: #1b1a17; stroke-width: 1.5; fill: none; marker-end: url(#a); }
+    .chip { fill: #fffdf7; stroke: #1b1a17; stroke-width: 1; }
+  </style>
+
+  <!-- browser -->
+  <rect class="box" x="10" y="190" width="150" height="150" rx="8"/>
+  <rect class="hd" x="10" y="190" width="150" height="26" rx="6"/><rect class="hd" x="10" y="203" width="150" height="13"/>
+  <text class="hdt" x="85" y="207" text-anchor="middle">PHONE / TABLET</text>
+  <text class="t" x="85" y="242" text-anchor="middle">Browser</text>
+  <text class="s" x="85" y="264" text-anchor="middle">React 19 · TypeScript</text>
+  <text class="s" x="85" y="282" text-anchor="middle">Tailwind · 375 px first</text>
+  <text class="s" x="85" y="300" text-anchor="middle">voice · chat · form</text>
+  <text class="s" x="85" y="318" text-anchor="middle">MediaRecorder</text>
+
+  <!-- compose boundary -->
+  <rect x="185" y="10" width="605" height="520" rx="12" fill="none" stroke="#6e685c" stroke-width="1.2" stroke-dasharray="7 5"/>
+  <text class="lbl" x="200" y="30" letter-spacing=".08em">DOCKER COMPOSE NETWORK</text>
+
+  <!-- frontend -->
+  <rect class="box" x="205" y="205" width="120" height="120" rx="8"/>
+  <rect class="hd" x="205" y="205" width="120" height="26" rx="6"/><rect class="hd" x="205" y="218" width="120" height="13"/>
+  <text class="hdt" x="265" y="222" text-anchor="middle">FRONTEND</text>
+  <text class="m" x="265" y="250" text-anchor="middle">:8080</text>
+  <text class="t" x="265" y="272" text-anchor="middle">nginx</text>
+  <text class="s" x="265" y="292" text-anchor="middle">serves the app</text>
+  <text class="s" x="265" y="310" text-anchor="middle">/api → backend</text>
+
+  <!-- backend -->
+  <rect class="box" x="360" y="40" width="280" height="400" rx="8"/>
+  <rect class="hd" x="360" y="40" width="280" height="26" rx="6"/><rect class="hd" x="360" y="53" width="280" height="13"/>
+  <text class="hdt" x="374" y="57">BACKEND · FASTAPI</text>
+  <text class="hdt" x="626" y="57" text-anchor="end">:8000</text>
+
+  <rect class="inner" x="375" y="80" width="250" height="52" rx="5"/>
+  <text class="t" x="500" y="101" text-anchor="middle">Workflow</text>
+  <text class="s" x="500" y="120" text-anchor="middle">drives every step of a session</text>
+
+  <rect class="inner" x="375" y="146" width="122" height="58" rx="5"/>
+  <text class="t" x="436" y="170" text-anchor="middle">State machine</text>
+  <text class="s" x="436" y="189" text-anchor="middle">9 states · 409</text>
+  <rect class="inner" x="503" y="146" width="122" height="58" rx="5"/>
+  <text class="t" x="564" y="170" text-anchor="middle">Follow-up rules</text>
+  <text class="s" x="564" y="189" text-anchor="middle">9 checks</text>
+
+  <rect x="375" y="218" width="250" height="52" rx="5" fill="#fff1e8" stroke="#c9400d" stroke-width="2"/>
+  <text class="t" x="500" y="239" text-anchor="middle" fill="#c9400d" style="fill:#c9400d">Secret blocker</text>
+  <text class="s" x="500" y="258" text-anchor="middle">inputs · model output · final payload</text>
+
+  <rect class="inner" x="375" y="284" width="250" height="76" rx="5"/>
+  <text class="t" x="500" y="305" text-anchor="middle">ModelAdapter</text>
+  <text class="m" x="500" y="323" text-anchor="middle">transcribe() · extract()</text>
+  <rect class="chip" x="381" y="333" width="74" height="19" rx="9.5"/><text class="m" x="418" y="346.5" text-anchor="middle">mock</text>
+  <rect class="chip" x="463" y="333" width="74" height="19" rx="9.5"/><text class="m" x="500" y="346.5" text-anchor="middle">local</text>
+  <rect class="chip" x="545" y="333" width="74" height="19" rx="9.5"/><text class="m" x="582" y="346.5" text-anchor="middle">api</text>
+
+  <rect class="inner" x="375" y="374" width="122" height="52" rx="5"/>
+  <text class="t" x="436" y="396" text-anchor="middle">Audit log</text>
+  <text class="s" x="436" y="414" text-anchor="middle">who · fields · sha256</text>
+  <rect class="inner" x="503" y="374" width="122" height="52" rx="5"/>
+  <text class="t" x="564" y="396" text-anchor="middle">Dynamics client</text>
+  <text class="s" x="564" y="414" text-anchor="middle">OData v9.2</text>
+
+  <!-- audit volume -->
+  <path d="M375,470 v42 a61,8 0 0 0 122,0 v-42" fill="#fffdf7" stroke="#1b1a17" stroke-width="1.5"/>
+  <ellipse cx="436" cy="470" rx="61" ry="8" fill="#f2ede2" stroke="#1b1a17" stroke-width="1.5"/>
+  <text class="m" x="436" y="497" text-anchor="middle">audit.jsonl</text>
+  <text class="s" x="436" y="513" text-anchor="middle">volume</text>
+
+  <!-- ollama (optional) -->
+  <rect class="box dash" x="665" y="180" width="110" height="100" rx="8"/>
+  <rect x="665" y="180" width="110" height="26" rx="6" fill="#3a3833"/><rect x="665" y="193" width="110" height="13" fill="#3a3833"/>
+  <text class="hdt" x="720" y="197" text-anchor="middle">OLLAMA</text>
+  <text class="m" x="720" y="224" text-anchor="middle">:11434</text>
+  <text class="s" x="720" y="243" text-anchor="middle">llama3.2:3b</text>
+  <text class="lbl" x="720" y="266" text-anchor="middle">profile: local</text>
+
+  <!-- mock dynamics -->
+  <rect class="box" x="665" y="345" width="110" height="115" rx="8"/>
+  <rect class="hd" x="665" y="345" width="110" height="26" rx="6"/><rect class="hd" x="665" y="358" width="110" height="13"/>
+  <text class="hdt" x="720" y="362" text-anchor="middle">MOCK DYNAMICS</text>
+  <text class="m" x="720" y="389" text-anchor="middle">:8001</text>
+  <text class="s" x="720" y="409" text-anchor="middle">10 tickets</text>
+  <text class="s" x="720" y="426" text-anchor="middle">incidents</text>
+  <text class="s" x="720" y="443" text-anchor="middle">appointments</text>
+
+  <!-- hosted API (outside compose) -->
+  <rect class="box" x="815" y="180" width="135" height="105" rx="8" stroke="#c9400d"/>
+  <rect x="815" y="180" width="135" height="26" rx="6" fill="#c9400d"/><rect x="815" y="193" width="135" height="13" fill="#c9400d"/>
+  <text class="hdt" x="882" y="197" text-anchor="middle">HOSTED API</text>
+  <text class="t" x="882" y="226" text-anchor="middle">OpenAI-compatible</text>
+  <text class="s" x="882" y="245" text-anchor="middle">whisper-1</text>
+  <text class="s" x="882" y="262" text-anchor="middle">gpt-4.1-mini</text>
+  <text class="lbl" x="882" y="279" text-anchor="middle">key from .env</text>
+
+  <!-- edges -->
+  <path class="edge" d="M160,265 H203"/>
+  <text class="lbl" x="182" y="254" text-anchor="middle">HTTP</text>
+  <path class="edge" d="M325,265 H358"/>
+  <path class="edge" d="M436,426 V460"/>
+  <path class="edge" d="M625,400 H663"/>
+  <path class="edge" d="M625,305 H720 V282"/>
+  <text class="lbl" x="727" y="298">local</text>
+  <path d="M625,328 H882 V287" fill="none" stroke="#c9400d" stroke-width="1.5" marker-end="url(#o)"/>
+  <text class="lbl" x="889" y="310" style="fill:#c9400d">api</text>
+</svg>
