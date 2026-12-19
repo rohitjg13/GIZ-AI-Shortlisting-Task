@@ -30,8 +30,11 @@ _NOT_SECRETS = {
 _IS = r"(?:[^.\n:=]{0,30}?\b(?:is|was|to|ist|lautet|auf)\b|\s*[:=])\s*[\"']?"
 # Speech-to-text splits spoken secrets into words ("summer 2027", "KX9 MP2 VQ7"), so after a trigger phrase
 # the value runs to the end of the clause, not just to the next space. Over-redacting beats leaking.
-_VALUE = (r"(?P<s>[^\s\"',;\[][^\n\"]{2,60}?)"
-          r"(?=\s+(?:and|und|but|then|for|on|at|finished|started|resolved)\b|[.,;:!?](?:\s|$)|[\"']|\n|$)")
+# No clause end within 60 characters ("password is X so the team in the branch office can ..."): take the longest
+# run of up to 60 characters that ends at a word boundary, instead of matching nothing.
+_VALUE = (r"(?P<s>[^\s\"',;\[](?:[^\n\"]{2,60}?"
+          r"(?=\s+(?:and|und|but|then|for|on|at|finished|started|resolved)\b|[.,;:!?](?:\s|$)|[\"']|\n|$)"
+          r"|[^\n\"]{2,60}(?=\s|$)))")
 
 # (kind, pattern). Order matters: earlier patterns win when matches overlap.
 PATTERNS: list[tuple[str, re.Pattern]] = [
